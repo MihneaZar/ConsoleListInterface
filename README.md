@@ -10,8 +10,8 @@ A library for interacting with a list of items in the console/terminal.
 ## Setup 
 Simply run 'pip3 install .' in the root directory, and pip will install this library as an importable Python package. <br>
 The package name is 'ConsoleListInterface'. <br>
-Import with 'from ConsoleListInterface import [ConsoleListInterface | moveCursor | lowercaseKey | waitForEnter | cls]'. <br>
-Uninstall with 'pip3 uninstall ConsoleListInterface.
+Import with 'from ConsoleListInterface import [ConsoleListInterface | MenuInterface | functionName]' (function can be any from the "Additional Functions" section). <br>
+Uninstall with 'pip3 uninstall ConsoleListInterface'.
 
 ## Menu Interface
 As a much more specific use-case and extension of the ConsoleListInterface, the MenuInterface class implements a simple interface for a menu tree. <br>

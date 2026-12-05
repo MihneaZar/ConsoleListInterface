@@ -5,6 +5,10 @@ import sys
 import os
 import re
 
+
+# first 31 ascii characters are control characters ignored by the autocomplete 
+ASCIICTRL = 31
+
 def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[[str], Optional[list[str]]] = None, prompt: str = "", inputColor: Union[str, tuple[int, int, int]] = "light_grey", 
                  autocompleteColor: Union[str, tuple[int, int, int]] = "white", supressColorWarning: bool = False, exitOnEsc: bool = False):
     """Function for console input with autocomplete feature.
@@ -151,7 +155,7 @@ def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[
 
         # normal char to be printed
         # ctrl+j is '\n' and that fucks things up
-        elif char not in [key.UP, key.DOWN, '\n']:
+        elif char not in [key.UP, key.DOWN, '\n'] and ASCIICTRL < ord(char):
             string = string[:stringPos] + char + string[stringPos:]
 
 
@@ -233,7 +237,7 @@ def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[
 
                 stringPos -= 1
 
-        elif char not in [key.UP, key.DOWN, '\n']:
+        elif char not in [key.UP, key.DOWN, '\n'] and ASCIICTRL < ord(char):
             # treating characters being added at the very end separately, since it functions differently
             if stringPos == len(string) - 1: 
                 replaceString = ""

@@ -8,10 +8,10 @@ A library for interacting with a list of items in the console/terminal.
 - (Optional) The [PyYAML](https://pypi.org/project/PyYAML/) library for loading menu structures - this library is not installed on setup, and the Python [JSON](https://docs.python.org/3/library/json.html) standard library can be used instead for loading menus models.
 
 ## Setup 
-Simply run ```pip3 install .``` in the root directory, and pip will install this library as an importable Python package. <br>
+Simply run ```pip install .``` in the root directory, and pip will install this library as an importable Python package. <br>
 The package name is ```ConsoleListInterface```. <br>
 Import with ```from ConsoleListInterface import [ConsoleListInterface | MenuInterface | functionName]``` (the function can be any from the "Additional Functions" section). <br>
-Uninstall with ```pip3 uninstall ConsoleListInterface```.
+Uninstall with ```pip uninstall ConsoleListInterface```.
 
 ## Menu Interface
 As a much more specific use-case and extension of the ConsoleListInterface, the MenuInterface class implements a simple interface for a menu tree. <br>

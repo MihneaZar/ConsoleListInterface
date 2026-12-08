@@ -275,16 +275,17 @@ def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[
 
         lastAutocomplete = currentAutocomplete
 
-def moveCursor(y: int, x: int):
+def moveCursor(x: int, y: int):
     """Function for moving the cursor to a different position in the console.
+    Both first line and first column are at position 1.
 
     Args:
-        y (int): column in console (characters).
         x (int): line in console (characters).
+        y (int): column in console (characters).
 
     """
 
-    sys.stdout.write("\033[%d;%dH" % (max(y, 0), max(x, 0)))
+    sys.stdout.write("\033[%d;%dH" % (max(x, 0), max(y, 0)))
 
 # clear screen function
 cls = lambda: os.system('cls' if os.name=='nt' else 'clear')

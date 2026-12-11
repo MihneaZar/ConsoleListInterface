@@ -81,9 +81,10 @@ class ConsoleListInterface:
 
 
     def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, limits: dict[str: int] = {}, 
-                 shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, printBeforeList: str = None, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
+                 shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
                  topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', pointerColor: Union[str, tuple[int, int, int]] = 'light_grey',
-                 bgColor: Union[str, tuple[int, int, int]] = 'on_black', helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', dontPrintList: bool = False, supressColorWarning: bool = False):
+                 helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, bgColor: Union[str, tuple[int, int, int]] = 'on_black', 
+                 dontPrintList: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
         Args:
@@ -108,35 +109,35 @@ class ConsoleListInterface:
                                                                   If it has two parameters, the second one is the maximum name width before cut-off.
                                                                   If it has three parameters, the third one is the color for the list items.
 
-            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
-                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
-
             helpPage (str): user instructions for all application commands.
 
             disableHelp (bool): disable the "Type '?' for help page." message and help page printing.
 
-            topTextColor (str | (int, int, int)): the color for the text displayed above the list (the default is the standard console light gray).
+            topTextColor (str | (int, int, int)): the color for the text displayed above the list (the default is the standard console light grey).
                                                   If string, must be compatible with termcolor.colored.
                                                   If int tuple, it will be the RGB values.
 
-            itemColor (str | (int, int, int)): the color for the list items (the default is the standard console light gray).
+            itemColor (str | (int, int, int)): the color for the list items (the default is the standard console light grey).
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
 
-            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light gray).
+            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light grey).
                                                   If string, must be compatible with termcolor.colored.
                                                   If int tuple, it will be the RGB values.
+                                                  
+            helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light grey).
+                                                    If string, must be compatible with termcolor.colored.
+                                                    If int tuple, it will be the RGB values.
+
+            edgeColor (str): color of the edge around the console interface. If edgeColor is given, the edges will be drawn, and 'limits' will refer to the edges instead.
+                             If string, must be compatible with termcolor.colored.
+                             If int tuple, it will be the RGB values.
 
             bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
                                              If string, must be compatible with termcolor.colored highlight (on_{color}).
                                              If int tuple, it will be the RGB values.
                                              Note: the ConsoleListInterface will only apply bgColor to what it prints, not the entire console.
-
-                                               
-            helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light gray).
-                                                     If string, must be compatible with termcolor.colored.
-                                                     If int tuple, it will be the RGB values.
-
+        
             dontPrintList (bool): set True to stop the list from being printed on __init__.
 
             supressColorWarning (bool): set this to True if the 'grey' color option prints visibly in the terminal, in order to supress the warning for it.
@@ -163,13 +164,21 @@ class ConsoleListInterface:
         if not (1 <= paramNo and paramNo <= 3):
             raise Exception("Wrong number of parameters for the printFunc function.")
 
-        # termcolor gray is actually just black
-        if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor]:
+        # termcolor grey is actually just black
+        if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor, edgeColor]:
             cls()
             moveCursor(0, 0)
             print("ConsoleListInterface.__init__ warning: termcolor 'grey' may not be visible in the terminal.")
             print("Consider changing it to 'light_grey' - the standard color of text in terminal.")
             print("Otherwise, use 'supressColorWarning=True' to supress this warning.\n")
+            print("Press enter to continue.\n")
+            waitForEnter()
+
+        # bgColor is on_{color}
+        if bgColor and not bgColor.startswith("on_"):
+            cls()
+            moveCursor(0, 0)
+            print("ConsoleListInterface.__init__ warning: bgColor parameter should be in the 'on_{color}' format.\n")
             print("Press enter to continue.\n")
             waitForEnter()
 
@@ -179,9 +188,13 @@ class ConsoleListInterface:
         self._topText = ""
 
         self._limits = limits
+        # adding space for edge
+        if edgeColor:
+            self._limits[self.TOP] += 1
+            self._limits[self.LEFT] += 2
 
-        self._consoleRight   = os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]
-        self._consoleBottom  = os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]
+        self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]) - (edgeColor is not None)   # adding space for edge
+        self._consoleBottom  = 20#(os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]) - (edgeColor is not None) # adding space for edge
         self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
@@ -199,7 +212,7 @@ class ConsoleListInterface:
         self._commandBind     = {command: (command if command not in rebindCommands else lowercaseKey(rebindCommands[command])) for command in self._INTERNALCOMMANDS}
         self._actualCommands  = self._commandBind.values() # all the values that internal commands are bound to
         self._printFunc       = printFunc
-        self._printBeforeList = printBeforeList
+        self._edgeColor = edgeColor
         self._helpPage        = helpPage
         self._disableHelp     = disableHelp
         self._topTextColor    = topTextColor
@@ -253,25 +266,17 @@ class ConsoleListInterface:
         As long as all printing outside a ConsoleListInterface is done through the separateInteraction function, 
         the interface will reprint the list automatically.
         """
-        cls()
-        if self._printBeforeList:
-            moveCursor(0, 0)
-            print(self._printBeforeList, end='')
-
-        moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
-        print(colored(self._topText, self._topTextColor, self._bgColor))
-
         # console size has been changed on at least one dimension without limit
         changedSize = False
 
         # console width has been changed and RIGHT is not in self._limits
-        if self.RIGHT not in self._limits and self._consoleRight != os.get_terminal_size()[0]:
-            self._consoleRight = os.get_terminal_size()[0]
+        if self.RIGHT not in self._limits and self._consoleRight != os.get_terminal_size()[0] - (self._edgeColor is not None):
+            self._consoleRight = os.get_terminal_size()[0] - (self._edgeColor is not None)
             changedSize = True
 
         # console height has been changed and BOTTOM is not in self._limits
-        if self.BOTTOM not in self._limits and self._consoleBottom != os.get_terminal_size()[1]:
-            self._consoleBottom = os.get_terminal_size()[1]
+        if self.BOTTOM not in self._limits and self._consoleBottom != os.get_terminal_size()[1] - (self._edgeColor is not None):
+            self._consoleBottom = os.get_terminal_size()[1] - (self._edgeColor is not None)
             changedSize = True
 
         if changedSize:
@@ -298,6 +303,22 @@ class ConsoleListInterface:
 
             # returning to saved position
             self.updatePos(currPos)
+
+        cls()
+
+        # printing edge
+        if self._edgeColor:
+            width  = self._consoleRight - self._limits[self.LEFT]
+            moveCursor(self._limits[self.TOP] - 1, self._limits[self.LEFT] - 2)
+            print(colored('┌' + width * '─' + '┐\n', self._edgeColor))
+            for line in range(self._limits[self.TOP], self._consoleBottom + 1):
+                moveCursor(line, self._limits[self.LEFT] - 2)
+                print(colored('│', self._edgeColor) + width * colored(' ', on_color=self._bgColor) + colored('│\n', self._edgeColor), end='')
+            moveCursor(self._consoleBottom + 1, self._limits[self.LEFT] - 2)
+            print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
+
+        moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+        print(colored(self._topText, self._topTextColor, self._bgColor))
 
         focusItems = self._items[(self._leftmostColumn - 1) * self._itemsPerColumn:]
 
@@ -731,7 +752,7 @@ class ConsoleListInterface:
         setTitle(title)
 
     def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, limits: dict[str: int] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
-                  printBeforeList: str = None, helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
+                  edgeColor: str = None, helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
                   bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
         """Change one or more of the configurable functionalities.
 
@@ -755,28 +776,33 @@ class ConsoleListInterface:
                                                                   If it has three parameters, the third one is the color for the list items.
                                                                   Reset the printing function by configuring it to the 'ConsoleListInterface.defaultPrintFunc' function. 
 
-            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
+            edgeColor (str): string of characters to be printed after console screen is cleared, but before the list is printed.
                                    This can be used (along with 'limits') for things like creating a visual frame around the console application.
 
             helpPage (str): new user instructions for all application commands.
 
-            topTextColor (str | (int, int, int)): the color for the text displayed above the list (the default is the standard console light gray).
+            topTextColor (str | (int, int, int)): the color for the text displayed above the list.
                                                   If string, must be compatible with termcolor.colored.
                                                   If int tuple, it will be the RGB values.
             
-            itemColor (str | (int, int, int)): the color for the list items (the default is the standard console light gray).
+            itemColor (str | (int, int, int)): the color for the list items.
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
-            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light gray).
+
+            pointerColor (str | (int, int, int)): the color for the '->' pointer.
                                                   If string, must be compatible with termcolor.colored.
                                                   If int tuple, it will be the RGB values.
 
-            bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
+            edgeColor (str): color of the edge around the console interface. To remove the edges, edgeColor must be an empty string ("").
+                             If string, must be compatible with termcolor.colored.
+                             If int tuple, it will be the RGB values.
+
+            bgColor (str | (int, int, int)): the color for the background.
                                              If string, must be compatible with termcolor.colored highlight (on_{color}).
                                              If int tuple, it will be the RGB values.
                                              Note: the ConsoleListInterface will only apply bgColor to what it prints, not the entire console.
 
-            helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light gray).
+            helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light grey).
                                                      If string, must be compatible with termcolor.colored.
                                                      If int tuple, it will be the RGB values.
 
@@ -813,13 +839,21 @@ class ConsoleListInterface:
             if not (1 <= paramNo and paramNo <= 3):
                 raise Exception("Wrong number of parameters for the printFunc function.")
 
-        # termcolor gray is actually just black
-        if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor]:
+        # termcolor grey is actually just black
+        if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor, edgeColor]:
             cls()
             moveCursor(0, 0)
             print("ConsoleListInterface.__init__ warning: termcolor 'grey' may not be visible in the terminal.")
             print("Consider changing it to 'light_grey' - the standard color of text in terminal.")
             print("Otherwise, use 'supressColorWarning=True' to supress this warning.\n")
+            print("Press enter to continue.\n")
+            waitForEnter()
+
+        # bgColor is on_{color}
+        if bgColor and not bgColor.startswith("on_"):
+            cls()
+            moveCursor(0, 0)
+            print("ConsoleListInterface.__init__ warning: bgColor parameter should be in the 'on_{color}' format.\n")
             print("Press enter to continue.\n")
             waitForEnter()
 
@@ -830,22 +864,33 @@ class ConsoleListInterface:
             self._commandBind     = {command: (self._commandBind[command] if command not in rebindCommands else lowercaseKey(rebindCommands[command])) for command in self._commandBind}
             self._actualCommands  = self._commandBind.values() # all the values that internal commands are bound to
 
-        if limits is not None:
-            self._limits = limits
+        self._limits    = limits if limits is not None else self._limits
+        prevEdgeColor   = self._edgeColor
+        self._edgeColor = edgeColor if edgeColor else None if edgeColor == "" else self._edgeColor 
 
-            # saving position
-            currPos = self._getPos()
+        # edges were added, add space for them
+        if prevEdgeColor is None and self._edgeColor is not None:
+            self._limits[self.TOP] += 1
+            self._limits[self.LEFT] += 2
 
-            # updating internal parameters
-            self._consoleRight   = os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]
-            self._consoleBottom  = os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]
-            self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
-            self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
-            self._maxNameWidth = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
-            self._leftmostColumn = max(self._column - self._shownColumns + 1, 1)
+        # edges were removed, remove extra space 
+        if prevEdgeColor is not None and self._edgeColor is None:
+            self._limits[self.TOP] -= 1
+            self._limits[self.LEFT] -= 2
 
-            # returning to saved position
-            self.updatePos(currPos)
+        # saving position
+        currPos = self._getPos()
+
+        # updating internal parameters
+        self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in self._limits else self._limits[self.RIGHT]) - (self._edgeColor is not None)   # adding space for edge
+        self._consoleBottom  = (os.get_terminal_size()[1] if self.BOTTOM not in self._limits else self._limits[self.BOTTOM]) - (self._edgeColor is not None) # adding space for edge
+        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+        self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
+        self._maxNameWidth = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
+        self._leftmostColumn = max(self._column - self._shownColumns + 1, 1)
+
+        # returning to saved position
+        self.updatePos(currPos)
 
         if shownColumns is not None:
             self._shownColumns = shownColumns
@@ -853,8 +898,7 @@ class ConsoleListInterface:
         if printFunc is not None:
             self._printFunc = printFunc
 
-        if printBeforeList is not None:
-            self._printBeforeList = printBeforeList
+        self._edgeColor = edgeColor
 
         if helpPage is not None:
             self._helpPage = helpPage
@@ -875,7 +919,7 @@ class ConsoleListInterface:
             self._helpSearchColor = helpSearchColor
 
         # if any of these properties have been reconfigured, the visible interface will have changed
-        if any(param is not None for param in [limits, shownColumns, printFunc, printBeforeList, topTextColor, itemColor, bgColor, helpSearchColor]) and not dontPrintList:
+        if any(param is not None for param in [limits, shownColumns, printFunc, topTextColor, itemColor, pointerColor, edgeColor, bgColor, helpSearchColor]) and not dontPrintList:
             self.printList()
 
     def disableHelpPage(self, disableHelp: Optional[bool] = None):

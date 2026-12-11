@@ -54,8 +54,8 @@ class MenuInterface(ConsoleListInterface):
     _KEEPCOMMANDS = [key.UP, key.DOWN, key.LEFT, key.RIGHT, key.CTRL_U, '?']
 
 
-    def __init__(self, menuStructure: dict[str, dict], submenuColor: Union[str, tuple[int, int, int]] = 'blue', optionColor: Union[str, tuple[int, int, int]] = 'light_blue', 
-                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', shownColumns: int = 1, escOnAnyMenu: bool = False, 
+    def __init__(self, menuStructure: dict[str, dict], submenuColor: Union[str, tuple[int, int, int]] = 'blue', optionColor: Union[str, tuple[int, int, int]] = 'light_blue', pointerColor: Union[str, tuple[int, int, int]] = 'light_blue',
+                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, 
                  truncateNames: bool = False, dontPrintMenu: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
@@ -73,9 +73,22 @@ class MenuInterface(ConsoleListInterface):
                                                  If string, must be compatible with termcolor.colored.
                                                  If int tuple, it will be the RGB values.
 
-            helpColor (str | (int, int, int)): the color for the "Type '?' for help page." message (the default is the standard console light gray).
+            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light blue).
+                                                  If string, must be compatible with termcolor.colored.
+                                                  If int tuple, it will be the RGB values.
+
+            helpColor (str | (int, int, int)): the color for the "Type '?' for help page." message (the default is the standard console light blue).
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
+
+            limits (str: int): set the top, bottom, left, and/or right limit of the menu (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
+                               If BOTTOM is set, the menu will not resize its height when window changes size.
+                               If TOP is set, the menu will not resize its height when window changes size.
+                                        
+            bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
+                                             If string, must be compatible with termcolor.colored highlight (on_{color}).
+                                             If int tuple, it will be the RGB values.
+                                             Note: the MenuInterface will only apply bgColor to what it prints, not the entire console.
 
             shownColumns (int): number of menu columns to be shown at a time in the console.
                                 If too high, submenu and option names will be truncated.
@@ -98,6 +111,7 @@ class MenuInterface(ConsoleListInterface):
             A MenuInterface object.
 
         """
+        # termcolor gray is actually just black
         if not supressColorWarning and "grey" in [submenuColor, optionColor]:
             cls()
             moveCursor(0, 0)
@@ -116,9 +130,9 @@ class MenuInterface(ConsoleListInterface):
         # rebinds to nothing for all the unused ConsoleListInterface internal commands
         rebindUnused = {command: "" for command in MenuInterface._INTERNALCOMMANDS if command not in MenuInterface._KEEPCOMMANDS}
         
-        super(MenuInterface, self).__init__(items=list(self._currentMenu.keys()), specialCommands=self._SPECIALCOMMANDS, rebindCommands=rebindUnused, shownColumns=shownColumns,
+        super(MenuInterface, self).__init__(items=list(self._currentMenu.keys()), specialCommands=self._SPECIALCOMMANDS, rebindCommands=rebindUnused, limits=limits, shownColumns=shownColumns,
                                             printFunc=lambda optionName, maxNameWidth: MenuInterface._menuPrintFunc(optionName, maxNameWidth, self._currentMenu, submenuColor, optionColor, truncateNames), 
-                                            helpPage=_HELPPAGEMAIN, helpSearchColor=helpColor, dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
+                                            helpPage=_HELPPAGEMAIN, pointerColor=pointerColor, bgColor=bgColor, helpSearchColor=helpColor, dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
 
         self.setTopText(colored(next(iter(menuStructure.keys())), self._submenuColor) + '\n', dontPrintList=dontPrintMenu) # Main Menu name
     

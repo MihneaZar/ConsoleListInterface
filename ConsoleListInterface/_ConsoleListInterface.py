@@ -51,6 +51,13 @@ class ConsoleListInterface:
     _INTERNALCOMMANDS = [key.UP, key.DOWN, key.LEFT, key.RIGHT, key.CTRL_F, '\\', key.CTRL_N, key.CTRL_R, key.DELETE, key.CTRL_U, '=', '-', '?']
 
 
+    # for the 'limits' parameter
+    TOP    = "top"
+    BOTTOM = "bottom"
+    LEFT   = "left"
+    RIGHT  = "right"
+
+
     def defaultPrintFunc(item: str, maxNameWidth: int, itemColor: Union[str, tuple[int, int, int]]):
         """Default printing function for item names.
 
@@ -73,10 +80,10 @@ class ConsoleListInterface:
         return itemName
 
 
-    def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, 
+    def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, limits: dict[str: int] = {}, 
                  shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
-                 topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', 
-                 helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', dontPrintList: bool = False, supressColorWarning: bool = False):
+                 topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', pointerColor: Union[str, tuple[int, int, int]] = 'light_grey',
+                 bgColor: Union[str, tuple[int, int, int]] = 'on_black', helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', dontPrintList: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
         Args:
@@ -89,6 +96,10 @@ class ConsoleListInterface:
                                       Binding multiple commands to the same key will lead to only one of them being detected.
 
             startPos (int): current position in list, by default the first element.
+
+            limits (str: int): set the top, bottom, left, and/or right limit of the interface (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
+                               If BOTTOM is set, the interface will not resize its height when window changes size.
+                               If TOP is set, the interface will not resize its height when window changes size.
 
             shownColumns (int): number of columns to be shown at a time in the console (by default 3).
 
@@ -108,6 +119,16 @@ class ConsoleListInterface:
             itemColor (str | (int, int, int)): the color for the list items (the default is the standard console light gray).
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
+
+            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light gray).
+                                                  If string, must be compatible with termcolor.colored.
+                                                  If int tuple, it will be the RGB values.
+
+            bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
+                                             If string, must be compatible with termcolor.colored highlight (on_{color}).
+                                             If int tuple, it will be the RGB values.
+                                             Note: the ConsoleListInterface will only apply bgColor to what it prints, not the entire console.
+
                                                
             helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light gray).
                                                      If string, must be compatible with termcolor.colored.
@@ -121,6 +142,25 @@ class ConsoleListInterface:
             ConsoleListInterface object.
 
         """
+        # difference between RIGHT and LEFT must be at least _SPACESBEFORE + _MINNAMEWIDTH
+        if self.LEFT in limits and self.RIGHT in limits and not (self._SPACESBEFORE + self._MINNAMEWIDTH <= limits[self.RIGHT] - limits[self.LEFT]):
+            raise Exception(f"Width of interface must be at least {self._SPACESBEFORE + self._MINNAMEWIDTH}.")
+
+        # difference between BOTTOM and TOP must be at least 3 (one item + "Type '?' for help page." message)
+        if self.TOP in limits and self.BOTTOM in limits and not (3 <= limits[self.BOTTOM] - limits[self.TOP]):
+            raise Exception(f"Height of interface must be at least 3.")
+
+        if self.LEFT not in limits:
+            limits[self.LEFT] = 1
+        if self.TOP not in limits:
+            limits[self.TOP] = 1
+
+        # testing param no. for the printFunc function
+        paramNo = len(signature(printFunc).parameters) 
+        if not (1 <= paramNo and paramNo <= 3):
+            raise Exception("Wrong number of parameters for the printFunc function.")
+
+        # termcolor gray is actually just black
         if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor]:
             cls()
             moveCursor(0, 0)
@@ -135,13 +175,16 @@ class ConsoleListInterface:
 
         self._topText = ""
 
-        self._consoleWidth   = os.get_terminal_size()[0] 
-        self._itemsPerColumn = max(os.get_terminal_size()[1] - 2 - self._getLinesOfSetText() + 1, 1) # help page message, then startPrintLine
+        self._limits = limits
 
-        self._separateInteractionPos = max(int(os.get_terminal_size()[1] / 2) - 4, 0)
+        self._consoleRight   = os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]
+        self._consoleBottom  = os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]
+        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+
+        self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
         
         self._shownColumns = shownColumns
-        self._maxNameWidth = int(self._consoleWidth / self._shownColumns) - self._SPACESBEFORE
+        self._maxNameWidth = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
 
         self._column = int((startPos) / self._itemsPerColumn) + 1
         self._line   = (startPos) % self._itemsPerColumn + 1
@@ -157,6 +200,8 @@ class ConsoleListInterface:
         self._disableHelp     = disableHelp
         self._topTextColor    = topTextColor
         self._itemColor       = itemColor
+        self._pointerColor    = pointerColor
+        self._bgColor         = bgColor
         self._helpSearchColor = helpSearchColor
 
         self._totalColumns      = roundup(len(self._items) / self._itemsPerColumn)
@@ -193,7 +238,7 @@ class ConsoleListInterface:
             int: the number of lines of the text set at the top.
 
         """
-        # fixed this calculation, for each separate line, it's the number of times it is over the terminal width
+        # fixed this calculation, for each separate line, it's the number of times it is over the interface width
         # ANSI escape codes are removed from each line, to avoid counting them as overflow (since they aren't actual characters printed to console)
         return self._topText.count('\n') + sum([(len(stripANSIfromText(line)) // os.get_terminal_size()[0]) for line in self._topText.split('\n')]) + 1
 
@@ -205,16 +250,28 @@ class ConsoleListInterface:
         the interface will reprint the list automatically.
         """
         cls()
-        moveCursor(0, 0)
-        print(colored(self._topText, self._topTextColor))
+        moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+        print(colored(self._topText, self._topTextColor, self._bgColor))
 
-        # console size has been changed
-        if (self._consoleWidth != os.get_terminal_size()[0]) or (self._itemsPerColumn != os.get_terminal_size()[1] - 2):
+        # console size has been changed on at least one dimension without limit
+        changedSize = False
+
+        # console width has been changed and RIGHT is not in self._limits
+        if self.RIGHT not in self._limits and self._consoleRight != os.get_terminal_size()[0]:
+            self._consoleRight = os.get_terminal_size()[0]
+            changedSize = True
+
+        # console height has been changed and BOTTOM is not in self._limits
+        if self.BOTTOM not in self._limits and self._consoleBottom != os.get_terminal_size()[1]:
+            self._consoleBottom = os.get_terminal_size()[1]
+            changedSize = True
+
+        if changedSize:
+            # saving position
             currPos = self._getPos()
 
-            self._consoleWidth   = os.get_terminal_size()[0]
-            self._itemsPerColumn = max(os.get_terminal_size()[1] - 2 - self._getLinesOfSetText() + 1, 1) # help page message, then startPrintLine
-            self._separateInteractionPos = max(int(os.get_terminal_size()[1] / 2) - 4, 0)
+            self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+            self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
             
             self._totalColumns     = roundup(len(self._items) / self._itemsPerColumn)
             self._lastColumnHeight = len(self._items) % self._itemsPerColumn
@@ -226,11 +283,12 @@ class ConsoleListInterface:
                 self._totalColumns     = 1
                 self._lastColumnHeight = 1
 
-            self._shownColumns = int(self._consoleWidth / (self._SPACESBEFORE + self._maxNameWidth))
+            self._shownColumns = int(self._consoleRight / (self._SPACESBEFORE + self._maxNameWidth))
 
             if self._shownColumns <= (self._column - self._leftmostColumn):
                 self._leftmostColumn = self._column - self._shownColumns + 1
 
+            # returning to saved position
             self.updatePos(currPos)
 
         focusItems = self._items[(self._leftmostColumn - 1) * self._itemsPerColumn:]
@@ -243,24 +301,25 @@ class ConsoleListInterface:
             if self._shownColumns < printColumn:
                 break
         
-            moveCursor(printLine + self._getLinesOfSetText() - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth))
+            moveCursor(printLine + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
 
             if paramNo == 1:
-                print(f'    {self._printFunc(item)}')
+                item = f'    {self._printFunc(item)}'
             elif paramNo == 2:
-                print(f'    {self._printFunc(item, self._maxNameWidth)}')
+                item = f'    {self._printFunc(item, self._maxNameWidth)}'
             elif paramNo == 3:
-                print(f'    {self._printFunc(item, self._maxNameWidth, self._itemColor)}')
+                item = f'    {self._printFunc(item, self._maxNameWidth, self._itemColor)}'
+
+            print(colored(item, on_color=self._bgColor))
             
             printLine += 1
             if self._itemsPerColumn < printLine:
                 printColumn += 1
                 printLine    = 1
-        
-        moveCursor(self._itemsPerColumn + 2 + self._getLinesOfSetText() - 1, 0)
 
         if not self._disableHelp:
-            print(colored(f"Type '{self._commandBind['?']}' for help page.", self._helpSearchColor), end='', flush=True)
+            moveCursor(self._consoleBottom, self._limits[self.LEFT])
+            print(colored(f"Type '{self._commandBind['?']}' for help page.", self._helpSearchColor, self._bgColor), end='', flush=True)
 
     
     def interact(self, reprintList: bool = False) -> tuple[str, int]:
@@ -280,13 +339,13 @@ class ConsoleListInterface:
             self.printList()
 
         while (True):
-            moveCursor(self._line + self._getLinesOfSetText() - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth))
-            print(" -> ")
+            moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            print(colored(" -> ", self._pointerColor, self._bgColor))
             # print(f'{self._column} {self._line}')           # debugging, current column and line
             # print(f'{self._leftmostColumn} {self._column}') # debugging, leftmost column and current column
             # print(self._getPos())                           # debugging, current position in list
-            moveCursor(self._line + self._getLinesOfSetText() - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth))
-
+            moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+                        
             try:
                 command = lowercaseKey(readkey())
             
@@ -309,7 +368,7 @@ class ConsoleListInterface:
 
 
                 if new_position != current_position:
-                    print("   ")
+                    print(colored("   ", on_color=self._bgColor))
 
                     self.updatePos(new_position)
                 
@@ -320,7 +379,7 @@ class ConsoleListInterface:
                 reprint = False
                 if command == self._commandBind[key.CTRL_F]:
                     cls()
-                    moveCursor(self._separateInteractionPos, 0)
+                    moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
                     cursor.show()
                     # using autocomplete for the ctrl+f search function
                     searchStr = autocomplete(self._items, prompt=colored("String to search by:\n", self._helpSearchColor), exitOnEsc=True)
@@ -335,7 +394,7 @@ class ConsoleListInterface:
                                     next((i for i in range(len(self._items)) if self._searchStr in self._items[i].lower()), current_position))
 
                     if new_position != current_position:
-                        print("   ")
+                        print(colored("   ", on_color=self._bgColor))
 
                         self.updatePos(new_position)
                 
@@ -348,7 +407,7 @@ class ConsoleListInterface:
 
             # arrowkeys for moving within list
             if command == self._commandBind[key.UP]:
-                print("   ")
+                print(colored("   ", on_color=self._bgColor))
 
                 self._line -= 1
                 if self._line < 1:
@@ -357,7 +416,7 @@ class ConsoleListInterface:
                 continue
 
             if command == self._commandBind[key.DOWN]:
-                print("   ")
+                print(colored("   ", on_color=self._bgColor))
 
                 self._line += 1
                 if self._itemsPerColumn < self._line or (self._column == self._totalColumns and self._lastColumnHeight < self._line):
@@ -366,7 +425,7 @@ class ConsoleListInterface:
                 continue
                 
             if command == self._commandBind[key.LEFT]:
-                print("   ")
+                print(colored("   ", on_color=self._bgColor))
 
                 self._column -= 1
 
@@ -387,7 +446,7 @@ class ConsoleListInterface:
                 continue
                 
             if command == self._commandBind[key.RIGHT]:
-                print("   ")
+                print(colored("   ", on_color=self._bgColor))
 
                 self._column += 1
 
@@ -441,7 +500,7 @@ class ConsoleListInterface:
                     continue
 
                 pos = self._getPos()
-                delete = self.separateInteraction(message=f"Type 'y' to remove '{self._items[pos]}'.", function=readkey)
+                delete = self.separateInteraction(message=colored(f"Type 'y' to remove '{self._items[pos]}'.", self._helpSearchColor, self._bgColor), function=readkey)
                 
                 if delete == 'y':
                     self._items.pop(pos)
@@ -456,7 +515,7 @@ class ConsoleListInterface:
             if command == self._commandBind['='] and 1 < self._shownColumns:
                 # changing the width of item names to maximum possible if we have one less column
                 self._shownColumns -= 1
-                self._maxNameWidth  = int(self._consoleWidth / self._shownColumns) - self._SPACESBEFORE
+                self._maxNameWidth  = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
 
                 if self._shownColumns <= (self._column - self._leftmostColumn):
                     self._leftmostColumn += 1
@@ -468,7 +527,7 @@ class ConsoleListInterface:
             # making item names shorter
             if command == self._commandBind['-']:
                 # changing the width of item names to leave space for one additional column
-                newMaxNameWidth = int(self._consoleWidth / (self._shownColumns + 1)) - self._SPACESBEFORE
+                newMaxNameWidth = int(self._consoleRight / (self._shownColumns + 1)) - self._SPACESBEFORE
                 # checking that the **new** max width is at least equal to the minimum allowed
                 if self._MINNAMEWIDTH <= newMaxNameWidth:
                     self._shownColumns += 1
@@ -482,8 +541,8 @@ class ConsoleListInterface:
             # printing help page
             if not self._disableHelp and command == self._commandBind['?']:
                 cls()
-                moveCursor(0, 0)
-                print(self._helpPage + "\nPress enter to continue.", end='')
+                moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+                print(colored(self._helpPage + "\nPress enter to continue.", on_color=self._bgColor), end='')
                 waitForEnter()
                 cls()
                 self.printList()
@@ -517,15 +576,15 @@ class ConsoleListInterface:
             cursor.show()
         
         if startAtTop:
-            moveCursor(0, 0)
+            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
         else:
-            moveCursor(self._separateInteractionPos, 0)
+            moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
 
         if message:
-            print(message)
+            print(colored(message, on_color=self._bgColor))
             if not function:
                 if not waitInsteadOfEnter:
-                    print("Press enter to continue.\n")
+                    print(colored("Press enter to continue.\n", on_color=self._bgColor))
                     waitForEnter()
                 
                 else:
@@ -593,8 +652,8 @@ class ConsoleListInterface:
 
         """
 
-        moveCursor(self._line + self._getLinesOfSetText() - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth))
-        print("    ")
+        moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+        print(colored("   ", on_color=self._bgColor))
 
         if newPos < 0:
             newPos = 0
@@ -612,8 +671,8 @@ class ConsoleListInterface:
         if savedLeftMost != self._leftmostColumn:
             self.printList()
         
-        moveCursor(self._line + self._getLinesOfSetText() - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth))
-        print(" -> ")
+        moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+        print(colored(" -> ", self._pointerColor, self._bgColor))
 
 
     def setTopText(self, text = str, dontPrintList: bool = False):
@@ -634,17 +693,17 @@ class ConsoleListInterface:
         pos = self._getPos()
 
         self._topText = text
-        self._itemsPerColumn = max(os.get_terminal_size()[1] - 2 - self._getLinesOfSetText() + 1, 1) # help page message, then startPrintLine
+        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         # if the new top text has the same number of lines as the old text, the list will be printed starting at the same line (so no need to reprint)
         if prevLines == self._getLinesOfSetText():
             # cleaning previous text
-            moveCursor(0, 0)
+            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
             for _ in range(self._topText.count('\n')):
                 print(' ' * os.get_terminal_size()[0])
 
-            moveCursor(0, 0)
-            print(colored(text, self._topTextColor))
+            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+            print(colored(text, self._topTextColor, self._bgColor))
             return
 
         # if the number of top text lines has changed, the relative _line and _column positions might have changed as well
@@ -663,15 +722,20 @@ class ConsoleListInterface:
         """
         setTitle(title)
 
-    def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
-                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, 
-                  helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
+    def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, limits: dict[str: int] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
+                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
+                  bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
         """Change one or more of the configurable functionalities.
 
         Args:
             specialCommands (list[str]): new list of special commands, which will overwrite the original special commands list.
 
-            rebindCommands: dict[str, str]: dictionary for rebinding internal commands (commands not in rebindCommands remain untouched).
+            rebindCommands (str: str): dict[str, str]: dictionary for rebinding internal commands (commands not in rebindCommands remain untouched).
+
+            limits (str: int): set the top, bottom, left, and/or right limit of the interface (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
+                               If BOTTOM is set, the interface will not resize its height when window changes size.
+                               If TOP is set, the interface will not resize its height when window changes size.
+                               Only the limits that appear in this parameter will be changed.
 
             shownColumns (int): change the number of columns to be shown at a time in the console programmatically.
                                 Important note: by default, the user can increase and decrease the number of columns with the '+' and '-' keys respectively.
@@ -692,6 +756,14 @@ class ConsoleListInterface:
             itemColor (str | (int, int, int)): the color for the list items (the default is the standard console light gray).
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
+            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light gray).
+                                                  If string, must be compatible with termcolor.colored.
+                                                  If int tuple, it will be the RGB values.
+
+            bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
+                                             If string, must be compatible with termcolor.colored highlight (on_{color}).
+                                             If int tuple, it will be the RGB values.
+                                             Note: the ConsoleListInterface will only apply bgColor to what it prints, not the entire console.
 
             helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light gray).
                                                      If string, must be compatible with termcolor.colored.
@@ -703,42 +775,93 @@ class ConsoleListInterface:
                                         in order to supress the warning for it.
 
         """
+        # check for 'limits'
+        if limits is not None: 
+            # adding all existing limits to the new limits for the dimension checks 
+            for limit in self._limits:
+                if limit not in limits:
+                    limits[limit] = self._limits[limit]
+
+            # difference between RIGHT and LEFT must be at least _SPACESBEFORE + _MINNAMEWIDTH
+            if self.LEFT in limits and self.RIGHT in limits and not (self._SPACESBEFORE + self._MINNAMEWIDTH <= limits[self.RIGHT] - limits[self.LEFT]):
+                raise Exception(f"Width of interface must be at least {self._SPACESBEFORE + self._MINNAMEWIDTH}.")
+
+            # difference between BOTTOM and TOP must be at least 3 (one item + "Type '?' for help page." message)
+            if self.TOP in limits and self.BOTTOM in limits and not (3 <= limits[self.BOTTOM] - limits[self.TOP]):
+                raise Exception(f"Height of interface must be at least 3.")
+
+            if self.LEFT not in limits:
+                limits[self.LEFT] = 1
+            if self.TOP not in limits:
+                limits[self.TOP] = 1
+
+        # check for 'printFunc'
+        if printFunc is not None:
+            # testing param no. for the printFunc function
+            paramNo = len(signature(printFunc).parameters) 
+            if not (1 <= paramNo and paramNo <= 3):
+                raise Exception("Wrong number of parameters for the printFunc function.")
+
+        # termcolor gray is actually just black
         if not supressColorWarning and "grey" in [topTextColor, itemColor, helpSearchColor]:
             cls()
             moveCursor(0, 0)
-            print("ConsoleListInterface.configure warning: termcolor 'grey' may not be visible in the terminal.")
+            print("ConsoleListInterface.__init__ warning: termcolor 'grey' may not be visible in the terminal.")
             print("Consider changing it to 'light_grey' - the standard color of text in terminal.")
             print("Otherwise, use 'supressColorWarning=True' to supress this warning.\n")
             print("Press enter to continue.\n")
             waitForEnter()
 
-        if specialCommands: 
+        if specialCommands is not None: 
             self._specialCommands = specialCommands
 
-        if rebindCommands:
+        if rebindCommands is not None:
             self._commandBind     = {command: (self._commandBind[command] if command not in rebindCommands else lowercaseKey(rebindCommands[command])) for command in self._commandBind}
             self._actualCommands  = self._commandBind.values() # all the values that internal commands are bound to
 
-        if shownColumns:
+        if limits is not None:
+            self._limits = limits
+
+            # saving position
+            currPos = self._getPos()
+
+            # updating internal parameters
+            self._consoleRight   = os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]
+            self._consoleBottom  = os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]
+            self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+            self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
+            self._maxNameWidth = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
+            self._leftmostColumn = max(self._column - self._shownColumns + 1, 1)
+
+            # returning to saved position
+            self.updatePos(currPos)
+
+        if shownColumns is not None:
             self._shownColumns = shownColumns
         
-        if printFunc:
+        if printFunc is not None:
             self._printFunc = printFunc
 
-        if helpPage:
+        if helpPage is not None:
             self._helpPage = helpPage
 
-        if topTextColor:
+        if topTextColor is not None:
             self._topTextColor = topTextColor
 
-        if itemColor:
+        if itemColor is not None:
             self._itemColor = itemColor
 
-        if helpSearchColor:
+        if pointerColor is not None:
+            self._pointerColor = pointerColor
+
+        if bgColor is not None:
+            self._bgColor = bgColor
+
+        if helpSearchColor is not None:
             self._helpSearchColor = helpSearchColor
 
         # if any of these properties have been reconfigured, the visible interface will have changed
-        if shownColumns or printFunc or topTextColor or itemColor or helpSearchColor and not dontPrintList:
+        if any(param is not None for param in [limits, shownColumns, printFunc, topTextColor, itemColor, bgColor, helpSearchColor]) and not dontPrintList:
             self.printList()
 
     def disableHelpPage(self, disableHelp: Optional[bool] = None):

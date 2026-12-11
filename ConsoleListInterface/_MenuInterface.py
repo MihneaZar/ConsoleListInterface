@@ -55,8 +55,8 @@ class MenuInterface(ConsoleListInterface):
 
 
     def __init__(self, menuStructure: dict[str, dict], submenuColor: Union[str, tuple[int, int, int]] = 'blue', optionColor: Union[str, tuple[int, int, int]] = 'light_blue', pointerColor: Union[str, tuple[int, int, int]] = 'light_blue',
-                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, printBeforeList: str = None, bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, 
-                 truncateNames: bool = False, dontPrintMenu: bool = False, supressColorWarning: bool = False):
+                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', disableHelp: bool = False, limits: dict[str: int] = {}, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, 
+                 bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, truncateNames: bool = False, dontPrintMenu: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
         Args:
@@ -81,12 +81,15 @@ class MenuInterface(ConsoleListInterface):
                                                If string, must be compatible with termcolor.colored.
                                                If int tuple, it will be the RGB values.
 
+            disableHelp (bool): disable the "Type '?' for help page." message and help page printing.
+
             limits (str: int): set the top, bottom, left, and/or right limit of the menu (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
                                If BOTTOM is set, the menu will not resize its height when window changes size.
                                If TOP is set, the menu will not resize its height when window changes size.
 
-            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
-                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
+            edgeColor (str): color of the edge around the menu interface. If edgeColor is given, the edges will be drawn, and 'limits' will refer to the edges instead.
+                             If string, must be compatible with termcolor.colored.
+                             If int tuple, it will be the RGB values.
                                         
             bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
                                              If string, must be compatible with termcolor.colored highlight (on_{color}).
@@ -135,7 +138,8 @@ class MenuInterface(ConsoleListInterface):
         
         super(MenuInterface, self).__init__(items=list(self._currentMenu.keys()), specialCommands=self._SPECIALCOMMANDS, rebindCommands=rebindUnused, limits=limits, shownColumns=shownColumns,
                                             printFunc=lambda optionName, maxNameWidth: MenuInterface._menuPrintFunc(optionName, maxNameWidth, self._currentMenu, submenuColor, optionColor, truncateNames), 
-                                            printBeforeList=printBeforeList, helpPage=_HELPPAGEMAIN, pointerColor=pointerColor, bgColor=bgColor, helpSearchColor=helpColor, dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
+                                            helpPage=_HELPPAGEMAIN, disableHelp=disableHelp, pointerColor=pointerColor, helpSearchColor=helpColor, edgeColor=edgeColor, bgColor=bgColor, 
+                                            dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
 
         self.setTopText(colored(next(iter(menuStructure.keys())), self._submenuColor) + '\n', dontPrintList=dontPrintMenu) # Main Menu name
     

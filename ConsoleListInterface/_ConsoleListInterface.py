@@ -256,7 +256,7 @@ class ConsoleListInterface:
         cls()
         if self._printBeforeList:
             moveCursor(0, 0)
-            print(self._printBeforeList)
+            print(self._printBeforeList, end='')
 
         moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
         print(colored(self._topText, self._topTextColor, self._bgColor))

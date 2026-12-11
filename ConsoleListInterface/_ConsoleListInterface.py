@@ -108,6 +108,9 @@ class ConsoleListInterface:
                                                                   If it has two parameters, the second one is the maximum name width before cut-off.
                                                                   If it has three parameters, the third one is the color for the list items.
 
+            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
+                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
+
             helpPage (str): user instructions for all application commands.
 
             disableHelp (bool): disable the "Type '?' for help page." message and help page printing.
@@ -728,7 +731,7 @@ class ConsoleListInterface:
         setTitle(title)
 
     def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, limits: dict[str: int] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
-                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
+                  printBeforeList: str = None, helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
                   bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
         """Change one or more of the configurable functionalities.
 
@@ -751,6 +754,9 @@ class ConsoleListInterface:
                                                                   If it has two parameters, the second one is the maximum name width before cut-off.
                                                                   If it has three parameters, the third one is the color for the list items.
                                                                   Reset the printing function by configuring it to the 'ConsoleListInterface.defaultPrintFunc' function. 
+
+            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
+                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
 
             helpPage (str): new user instructions for all application commands.
 
@@ -847,6 +853,9 @@ class ConsoleListInterface:
         if printFunc is not None:
             self._printFunc = printFunc
 
+        if printBeforeList is not None:
+            self._printBeforeList = printBeforeList
+
         if helpPage is not None:
             self._helpPage = helpPage
 
@@ -866,7 +875,7 @@ class ConsoleListInterface:
             self._helpSearchColor = helpSearchColor
 
         # if any of these properties have been reconfigured, the visible interface will have changed
-        if any(param is not None for param in [limits, shownColumns, printFunc, topTextColor, itemColor, bgColor, helpSearchColor]) and not dontPrintList:
+        if any(param is not None for param in [limits, shownColumns, printFunc, printBeforeList, topTextColor, itemColor, bgColor, helpSearchColor]) and not dontPrintList:
             self.printList()
 
     def disableHelpPage(self, disableHelp: Optional[bool] = None):

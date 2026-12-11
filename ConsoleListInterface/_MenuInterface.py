@@ -84,6 +84,9 @@ class MenuInterface(ConsoleListInterface):
             limits (str: int): set the top, bottom, left, and/or right limit of the menu (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
                                If BOTTOM is set, the menu will not resize its height when window changes size.
                                If TOP is set, the menu will not resize its height when window changes size.
+
+            printBeforeList (str): string of characters to be printed after console screen is cleared, but before the list is printed.
+                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
                                         
             bgColor (str | (int, int, int)): the color for the background (the default is the standard console black).
                                              If string, must be compatible with termcolor.colored highlight (on_{color}).

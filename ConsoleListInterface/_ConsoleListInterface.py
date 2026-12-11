@@ -259,6 +259,19 @@ class ConsoleListInterface:
         # ANSI escape codes are removed from each line, to avoid counting them as overflow (since they aren't actual characters printed to console)
         return self._topText.count('\n') + sum([(len(stripANSIfromText(line)) // os.get_terminal_size()[0]) for line in self._topText.split('\n')]) + 1
 
+    def _splitTextLine(self, textLine):
+        maxLength = self._consoleRight - self._limits[self.TOP]
+
+        splitText = [textLine]
+        print()
+        while any(maxLength < len(stripANSIfromText(line)) for line in splitText):
+            for pos in range(len(splitText)):
+                if maxLength < len(stripANSIfromText(splitText[pos])):
+                    splitText = splitText[:pos] + [splitText[pos][:maxLength], splitText[pos][maxLength:]] + splitText[pos + 1:]
+
+        input(splitText)
+        # return "\n".join(splitText)
+
 
     def printList(self):
         """Printing the items of the list that are currently in focus.
@@ -408,7 +421,7 @@ class ConsoleListInterface:
                 reprint = False
                 if command == self._commandBind[key.CTRL_F]:
                     cls()
-                    moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
+                    moveCursor(self._separateInteractionPos, 0)
                     cursor.show()
                     # using autocomplete for the ctrl+f search function
                     searchStr = autocomplete(self._items, prompt=colored("String to search by:\n", self._helpSearchColor), exitOnEsc=True)
@@ -605,9 +618,9 @@ class ConsoleListInterface:
             cursor.show()
         
         if startAtTop:
-            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+            moveCursor(self._limits[self.TOP], 0)
         else:
-            moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
+            moveCursor(self._separateInteractionPos, 0)
 
         if message:
             print(colored(message, on_color=self._bgColor))

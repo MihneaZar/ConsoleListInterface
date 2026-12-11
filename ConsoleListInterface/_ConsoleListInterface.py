@@ -308,7 +308,7 @@ class ConsoleListInterface:
 
         # printing edge
         if self._edgeColor:
-            width  = self._consoleRight - self._limits[self.LEFT]
+            width  = self._consoleRight - self._limits[self.LEFT] + 2
             moveCursor(self._limits[self.TOP] - 1, self._limits[self.LEFT] - 2)
             print(colored('┌' + width * '─' + '┐\n', self._edgeColor))
             for line in range(self._limits[self.TOP], self._consoleBottom + 1):

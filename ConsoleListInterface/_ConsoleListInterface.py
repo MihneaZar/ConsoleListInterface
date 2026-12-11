@@ -252,6 +252,7 @@ class ConsoleListInterface:
         """
         cls()
         if self._printBeforeList:
+            moveCursor(0, 0)
             print(self._printBeforeList)
 
         moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
@@ -702,9 +703,9 @@ class ConsoleListInterface:
         # if the new top text has the same number of lines as the old text, the list will be printed starting at the same line (so no need to reprint)
         if prevLines == self._getLinesOfSetText():
             # cleaning previous text
-            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
-            for _ in range(self._topText.count('\n')):
-                print(' ' * os.get_terminal_size()[0])
+            for line in range(self._topText.count('\n')):
+                moveCursor(self._limits[self.TOP] + line, self._limits[self.LEFT])
+                print(colored(' ' * (self._consoleRight - self._limits[self.LEFT] + 1), on_color=self._bgColor))
 
             moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
             print(colored(text, self._topTextColor, self._bgColor))

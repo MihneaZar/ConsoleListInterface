@@ -55,7 +55,7 @@ class MenuInterface(ConsoleListInterface):
 
 
     def __init__(self, menuStructure: dict[str, dict], submenuColor: Union[str, tuple[int, int, int]] = 'blue', optionColor: Union[str, tuple[int, int, int]] = 'light_blue', pointerColor: Union[str, tuple[int, int, int]] = 'light_blue',
-                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, 
+                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, printBeforeList: str = None, bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, 
                  truncateNames: bool = False, dontPrintMenu: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
@@ -132,7 +132,7 @@ class MenuInterface(ConsoleListInterface):
         
         super(MenuInterface, self).__init__(items=list(self._currentMenu.keys()), specialCommands=self._SPECIALCOMMANDS, rebindCommands=rebindUnused, limits=limits, shownColumns=shownColumns,
                                             printFunc=lambda optionName, maxNameWidth: MenuInterface._menuPrintFunc(optionName, maxNameWidth, self._currentMenu, submenuColor, optionColor, truncateNames), 
-                                            helpPage=_HELPPAGEMAIN, pointerColor=pointerColor, bgColor=bgColor, helpSearchColor=helpColor, dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
+                                            printBeforeList=printBeforeList, helpPage=_HELPPAGEMAIN, pointerColor=pointerColor, bgColor=bgColor, helpSearchColor=helpColor, dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
 
         self.setTopText(colored(next(iter(menuStructure.keys())), self._submenuColor) + '\n', dontPrintList=dontPrintMenu) # Main Menu name
     

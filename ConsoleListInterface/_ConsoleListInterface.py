@@ -81,7 +81,7 @@ class ConsoleListInterface:
 
 
     def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, limits: dict[str: int] = {}, 
-                 shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
+                 shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, printBeforeList: str = None, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
                  topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', pointerColor: Union[str, tuple[int, int, int]] = 'light_grey',
                  bgColor: Union[str, tuple[int, int, int]] = 'on_black', helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', dontPrintList: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
@@ -196,6 +196,7 @@ class ConsoleListInterface:
         self._commandBind     = {command: (command if command not in rebindCommands else lowercaseKey(rebindCommands[command])) for command in self._INTERNALCOMMANDS}
         self._actualCommands  = self._commandBind.values() # all the values that internal commands are bound to
         self._printFunc       = printFunc
+        self._printBeforeList = printBeforeList
         self._helpPage        = helpPage
         self._disableHelp     = disableHelp
         self._topTextColor    = topTextColor
@@ -250,6 +251,9 @@ class ConsoleListInterface:
         the interface will reprint the list automatically.
         """
         cls()
+        if self._printBeforeList:
+            print(self._printBeforeList)
+
         moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
         print(colored(self._topText, self._topTextColor, self._bgColor))
 

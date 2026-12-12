@@ -1,10 +1,9 @@
-from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, stripANSIfromText
+from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, splitText
 from typing import Callable, Any, Optional, Union
 from readchar import readkey, key
 from math import ceil as roundup
 from termcolor import colored
 from inspect import signature
-from ansiwrap import wrap
 from time import sleep
 import cursor
 import os
@@ -250,6 +249,21 @@ class ConsoleListInterface:
         """
         return (self._column - 1) * self._itemsPerColumn + self._line - 1
 
+    def _printEdges(self):
+        """Prints the edges of the interface."""
+        # guard for no edgeColor selected, just in case
+        if not self._edgeColor:
+            return
+
+        width  = self._consoleRight - self._limits[self.LEFT] + 2
+        moveCursor(self._limits[self.TOP] - 1, self._limits[self.LEFT] - 2)
+        print(colored('┌' + width * '─' + '┐\n', self._edgeColor))
+        for line in range(self._limits[self.TOP], self._consoleBottom + 1):
+            moveCursor(line, self._limits[self.LEFT] - 2)
+            print(colored('│', self._edgeColor) + width * colored(' ', on_color=self._bgColor) + colored('│\n', self._edgeColor), end='')
+        moveCursor(self._consoleBottom + 1, self._limits[self.LEFT] - 2)
+        print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
+
 
     def printList(self):
         """Printing the items of the list that are currently in focus.
@@ -299,14 +313,7 @@ class ConsoleListInterface:
 
         # printing edge
         if self._edgeColor:
-            width  = self._consoleRight - self._limits[self.LEFT] + 2
-            moveCursor(self._limits[self.TOP] - 1, self._limits[self.LEFT] - 2)
-            print(colored('┌' + width * '─' + '┐\n', self._edgeColor))
-            for line in range(self._limits[self.TOP], self._consoleBottom + 1):
-                moveCursor(line, self._limits[self.LEFT] - 2)
-                print(colored('│', self._edgeColor) + width * colored(' ', on_color=self._bgColor) + colored('│\n', self._edgeColor), end='')
-            moveCursor(self._consoleBottom + 1, self._limits[self.LEFT] - 2)
-            print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
+            self._printEdges()
 
         for pos in range(len(self._topText)):
             moveCursor(self._limits[self.TOP] + pos, self._limits[self.LEFT])
@@ -400,10 +407,11 @@ class ConsoleListInterface:
                 reprint = False
                 if command == self._commandBind[key.CTRL_F]:
                     cls()
-                    moveCursor(self._separateInteractionPos, 0)
+                    self._printEdges()
+                    moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
                     cursor.show()
                     # using autocomplete for the ctrl+f search function
-                    searchStr = autocomplete(self._items, prompt=colored("String to search by:\n", self._helpSearchColor), exitOnEsc=True)
+                    searchStr = autocomplete(self._items, prompt=colored("String to search by: ", self._helpSearchColor), exitOnEsc=True)
                     self._searchStr = searchStr.lower() if searchStr else "" # since autocomplete can return None when esc is pressed
                     cursor.hide()
                     cls()
@@ -577,7 +585,7 @@ class ConsoleListInterface:
                 continue
 
     def separateInteraction(self, message: Optional[str] = None, function: Optional[Callable[[Any], Any]] = None, functionArgs: Optional[Any] = None, 
-                            startAtTop: bool = False, showCursor: bool = False, waitInsteadOfEnter: Optional[float] = None):
+                            startAtTop: bool = False, printEdges: bool = True, showCursor: bool = False, waitInsteadOfEnter: Optional[float] = None):
         """This method is for user interaction separate from the list interface.
         Once finished, it will reprint the list.
         
@@ -586,6 +594,7 @@ class ConsoleListInterface:
             function (Any -> Any): function for interaction.
             functionArgs (Any): arguments for function.
             startAtTop (bool): instead of starting at _separateInteractionPos, the printing starts at the top of the console.
+            printEdges (bool): print the edges (if edgeColor is set) before starting the interaction.
             showCursor (bool): show cursor during interaction.
             waitInsteadOfEnter (float): for interactions that are only a message, wait this many seconds before returning to the list interface.
 
@@ -593,13 +602,16 @@ class ConsoleListInterface:
     
         cls() 
 
+        if printEdges and self._edgeColor:
+            self._printEdges()
+
         if showCursor:
             cursor.show()
         
         if startAtTop:
-            moveCursor(self._limits[self.TOP], 0)
+            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
         else:
-            moveCursor(self._separateInteractionPos, 0)
+            moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
 
         if message:
             print(colored(message, on_color=self._bgColor))
@@ -712,16 +724,8 @@ class ConsoleListInterface:
         # save position
         currPos = self._getPos()
 
-        self._topText = []
-        for line in text.split('\n'):
-            # empty lines are transformed into empty lists by wrap
-            # adding empty strings this way allows using newlines 
-            # to change space between topText and list
-            if not line or line.isspace():
-                self._topText += [""]
-            else:
-                self._topText += wrap(line, self._consoleRight - self._limits[self.TOP])
-        self._topText += [""]
+        # top text will be a list of lines to be placed at the top of the interface
+        self._topText = splitText(text, self._consoleRight - self._limits[self.TOP]) + [""] # forcing an extra line so that topText and the list items don't overlap    
         self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         # revert to position

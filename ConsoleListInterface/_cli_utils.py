@@ -1,9 +1,9 @@
 from typing import Callable, Union, Optional
 from readchar import readkey, key
 from termcolor import colored
+from ansiwrap import wrap
 import sys
 import os
-import re
 
 
 # first 31 ascii characters are control characters ignored by the autocomplete 
@@ -319,20 +319,28 @@ def lowercaseKey(key: str):
 
     return key.lower() if len(key) == 1 else key
 
-def stripANSIfromText(text: str):
-    """Strips ANSI escape codes from text (such as the codes for writing to console in different colors, or moving the cursor to specific coordinates).
-    
+def splitText(text: str, width: int):
+    """Splits text with ANSI control code sequences into shorter lines.
+            
     Args:
-        text (str): text to be stripped of ANSI escape codes.
+        text (str): the text to be split into multiple lines.
+        width (int): the maximum width of each line 
 
     Returns:
-        str: text stripped of ANSI escape codes.
+        list[str]: the list of lines, split from the original text.
 
     """
-    # regular expression for ANSI escape codes
-    ansiEscape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+    textLines = []
+    for line in text.split('\n'):
+        # empty lines are transformed into empty lists by wrap
+        # adding empty strings this way allows using newlines 
+        # to create additional empty space after the text
+        if not line or line.isspace():
+            textLines += [""]
+        else:
+            textLines += wrap(line, width)
 
-    return ansiEscape.sub('', text)
+    return textLines
 
 def waitForEnter():
     """Waits for the enter key to be pressed (for "Press enter to continue" messages)."""

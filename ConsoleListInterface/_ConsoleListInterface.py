@@ -214,7 +214,7 @@ class ConsoleListInterface:
         self._actualCommands  = self._commandBind.values() # all the values that internal commands are bound to
         self._printFunc       = printFunc
         self._edgeColor = edgeColor
-        self._helpPage        = helpPage
+        self._helpPage        = helpPage.split("\n")
         self._disableHelp     = disableHelp
         self._topTextColor    = topTextColor
         self._itemColor       = itemColor
@@ -575,8 +575,13 @@ class ConsoleListInterface:
             # printing help page
             if not self._disableHelp and command == self._commandBind['?']:
                 cls()
-                moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
-                print(colored(self._helpPage + "\nPress enter to continue.", on_color=self._bgColor), end='')
+                if self._edgeColor:
+                    self._printEdges()
+                for pos in range(len(self._helpPage)):
+                    moveCursor(self._limits[self.TOP] + pos, self._limits[self.LEFT])
+                    print(colored(self._helpPage[pos], on_color=self._bgColor))
+                moveCursor(self._limits[self.TOP] + len(self._helpPage), self._limits[self.LEFT])
+                print(colored("Press enter to continue.", on_color=self._bgColor))
                 waitForEnter()
                 cls()
                 self.printList()
@@ -610,7 +615,7 @@ class ConsoleListInterface:
         if printEdges and self._edgeColor:
             self._printEdges()
 
-        if showCursor:
+        if showCursor and function:
             cursor.show()
         
         if startAtTop:
@@ -633,16 +638,20 @@ class ConsoleListInterface:
         moveCursor(top, left)
 
         if message:
-            splitMessage = splitText(message, self._consoleRight - self._limits[self.TOP])
-            for pos in range(len(splitMessage)):
-                moveCursor(top + pos, left)
-                print(colored(splitMessage[pos], on_color=self._bgColor))
+            if self.RIGHT in self._limits or printEdges:
+                splitMessage = splitText(message, self._consoleRight - self._limits[self.TOP])
+                for pos in range(len(splitMessage)):
+                    moveCursor(top + pos, left)
+                    print(colored(splitMessage[pos], on_color=self._bgColor))
+
+                # moving position for "Press enter to continue." message or function
+                moveCursor(top + len(splitMessage), left)
+            else:
+                print(message)
+            
             if not function:
                 if not waitInsteadOfEnter:
-                    moveCursor(top + len(splitMessage), left)
                     print(colored("Press enter to continue.", on_color=self._bgColor))
-                    moveCursor(top + len(splitMessage) + 1, left)
-                    print()
                     waitForEnter()
                 
                 else:
@@ -653,7 +662,6 @@ class ConsoleListInterface:
         functionReturn = None
 
         if function:
-            moveCursor(top, left)
             if functionArgs:
                 functionReturn = function(functionArgs)
 
@@ -921,7 +929,7 @@ class ConsoleListInterface:
         self._edgeColor = edgeColor
 
         if helpPage is not None:
-            self._helpPage = helpPage
+            self._helpPage = helpPage.split("\n")
 
         if topTextColor is not None:
             self._topTextColor = topTextColor

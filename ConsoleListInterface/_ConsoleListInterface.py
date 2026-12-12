@@ -519,7 +519,7 @@ class ConsoleListInterface:
                     continue
 
                 pos = self._getPos()
-                newName = self.separateInteraction(function=lambda: input(f"Rename '{self._items[pos]}' to (or leave empty to cancel):\n"), showCursor=True)
+                newName = self.separateInteraction(function=lambda: input(f"Rename '{self._items[pos]}' to (or leave empty to cancel): "), showCursor=True)
                 
                 if newName and not newName.isspace():
                     self._items[pos] = newName
@@ -625,6 +625,10 @@ class ConsoleListInterface:
         else:
             top = self._separateInteractionPos
             left = self._limits[self.LEFT] 
+
+            # if not printing edges when there are edges, move left to where the edge would be 
+            if not printEdges and self._edgeColor:
+                left -= 2 
         
         moveCursor(top, left)
 

@@ -584,7 +584,7 @@ class ConsoleListInterface:
 
                 continue
 
-    def separateInteraction(self, message: Optional[str] = None, function: Optional[Callable[[Any], Any]] = None, functionArgs: Optional[Any] = None, 
+    def separateInteraction(self, message: Optional[str] = "", function: Optional[Callable[[Any], Any]] = None, functionArgs: Optional[Any] = None, 
                             startAtTop: bool = False, printEdges: bool = True, showCursor: bool = False, waitInsteadOfEnter: Optional[float] = None):
         """This method is for user interaction separate from the list interface.
         Once finished, it will reprint the list.
@@ -634,6 +634,7 @@ class ConsoleListInterface:
         functionReturn = None
 
         if function:
+            moveCursor(top + len(splitMessage), self._limits[self.LEFT])
             if functionArgs:
                 functionReturn = function(functionArgs)
 

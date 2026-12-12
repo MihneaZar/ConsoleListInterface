@@ -425,8 +425,8 @@ class MenuInterface(ConsoleListInterface):
         return self._menuStructure
     
 
-    def helpMenu(helpPages: dict[str: str | list[str]], titleColor: Union[str, tuple[int, int, int]] = 'blue', 
-                 helpOptionColor: Union[str, tuple[int, int, int]] = 'light_blue', supressColorWarning: bool = False, title: str = "Help page"):
+    def helpMenu(helpPages: dict[str: str | list[str]], titleColor: Union[str, tuple[int, int, int]] = 'blue', helpOptionColor: Union[str, tuple[int, int, int]] = 'light_blue', 
+                 pointerColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, supressColorWarning: bool = False, title: str = "Help page"):
         """Runs a help menu page, which splits all the command explanations into categories.
         Example uses of this function can be found at https://github.com/MihneaZar/dir-explorer and https://github.com/MihneaZar/link-master.
             
@@ -442,6 +442,18 @@ class MenuInterface(ConsoleListInterface):
             helpOptionColor (str | (int, int, int)): the color for printing the help menu categories, equivalent to optionColor from the init of the class.
                                                      If string, must be compatible with termcolor.colored.
                                                      If int tuple, it will be the RGB values.
+
+            pointerColor (str | (int, int, int)): the color for the '->' pointer (the default is the standard console light blue).
+                                                  If string, must be compatible with termcolor.colored.
+                                                  If int tuple, it will be the RGB values.
+            
+            limits (str: int): set the top, bottom, left, and/or right limit of the menu (instead of 1 to os.get_terminal_size()). Use the TOP, BOTTOM, LEFT, and RIGHT class properties.
+                               If BOTTOM is set, the menu will not resize its height when window changes size.
+                               If TOP is set, the menu will not resize its height when window changes size.
+
+            edgeColor (str): color of the edge around the menu interface. If edgeColor is given, the edges will be drawn, and 'limits' will refer to the edges instead.
+                             If string, must be compatible with termcolor.colored.
+                            If int tuple, it will be the RGB values.
 
             supressColorWarning (bool): set this to True if the 'grey' color option prints visibly in the terminal, 
                                         in order to supress the warning for it.                  
@@ -464,7 +476,7 @@ class MenuInterface(ConsoleListInterface):
         menuStructure = {title: {helpPage: None for helpPage in helpPages}}
         menuStructure[title]["Exit"] = None
 
-        menu = MenuInterface(menuStructure, titleColor, helpOptionColor, supressColorWarning)
+        menu = MenuInterface(menuStructure, titleColor, helpOptionColor, pointerColor=pointerColor, limits=limits, edgeColor=edgeColor, supressColorWarning=supressColorWarning)
         menu.disableHelpPage(True) # help page in help menu is a bit confusing
 
         while True:

@@ -609,15 +609,23 @@ class ConsoleListInterface:
             cursor.show()
         
         if startAtTop:
-            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
+            moveCursor(0, 0)
+            top = self._limits[self.TOP]
         else:
-            moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
+            top = self._separateInteractionPos
+            moveCursor(top, self._limits[self.LEFT])
 
         if message:
-            print(colored(message, on_color=self._bgColor))
+            splitMessage = splitText(message, self._consoleRight - self._limits[self.TOP])
+            for pos in range(len(splitMessage)):
+                moveCursor(top + pos, self._limits[self.LEFT])
+                print(colored(splitMessage[pos], on_color=self._bgColor))
             if not function:
                 if not waitInsteadOfEnter:
-                    print(colored("Press enter to continue.\n", on_color=self._bgColor))
+                    moveCursor(top + len(splitMessage), self._limits[self.LEFT])
+                    print(colored("Press enter to continue.", on_color=self._bgColor))
+                    moveCursor(top + len(splitMessage) + 1, self._limits[self.LEFT])
+                    print()
                     waitForEnter()
                 
                 else:

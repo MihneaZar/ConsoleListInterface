@@ -80,7 +80,7 @@ class ConsoleListInterface:
         return itemName
 
 
-    def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, limits: dict[str: int] = {}, 
+    def __init__(self, items: list[str] = [], specialCommands: list[str] = [key.ENTER, key.ESC], rebindCommands: dict[str, str] = {}, startPos: int = 0, limits: dict[str: int] = None, 
                  shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
                  topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', pointerColor: Union[str, tuple[int, int, int]] = 'light_grey',
                  helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, bgColor: Union[str, tuple[int, int, int]] = 'on_black', 
@@ -146,6 +146,9 @@ class ConsoleListInterface:
             ConsoleListInterface object.
 
         """
+        if limits is None:
+            limits = {}
+
         # difference between RIGHT and LEFT must be at least _SPACESBEFORE + _MINNAMEWIDTH
         if self.LEFT in limits and self.RIGHT in limits and not (self._SPACESBEFORE + self._MINNAMEWIDTH <= limits[self.RIGHT] - limits[self.LEFT]):
             raise Exception(f"Width of interface must be at least {self._SPACESBEFORE + self._MINNAMEWIDTH}.")

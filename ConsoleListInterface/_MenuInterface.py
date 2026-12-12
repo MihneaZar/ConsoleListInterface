@@ -55,7 +55,7 @@ class MenuInterface(ConsoleListInterface):
 
 
     def __init__(self, menuStructure: dict[str, dict], submenuColor: Union[str, tuple[int, int, int]] = 'blue', optionColor: Union[str, tuple[int, int, int]] = 'light_blue', pointerColor: Union[str, tuple[int, int, int]] = 'light_blue',
-                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', disableHelp: bool = False, limits: dict[str: int] = {}, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, 
+                 helpColor: Union[str, tuple[int, int, int]] = 'light_blue', disableHelp: bool = False, limits: dict[str: int] = None, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, 
                  bgColor: Union[str, tuple[int, int, int]] = 'on_black', shownColumns: int = 1, escOnAnyMenu: bool = False, truncateNames: bool = False, dontPrintMenu: bool = False, supressColorWarning: bool = False):
         """Intializes console interface.
 
@@ -426,7 +426,7 @@ class MenuInterface(ConsoleListInterface):
     
 
     def helpMenu(helpPages: dict[str: str | list[str]], titleColor: Union[str, tuple[int, int, int]] = 'blue', helpOptionColor: Union[str, tuple[int, int, int]] = 'light_blue', 
-                 pointerColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = {}, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, supressColorWarning: bool = False, title: str = "Help page"):
+                 pointerColor: Union[str, tuple[int, int, int]] = 'light_blue', limits: dict[str: int] = None, edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, supressColorWarning: bool = False, title: str = "Help page"):
         """Runs a help menu page, which splits all the command explanations into categories.
         Example uses of this function can be found at https://github.com/MihneaZar/dir-explorer and https://github.com/MihneaZar/link-master.
             

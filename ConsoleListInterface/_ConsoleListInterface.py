@@ -4,6 +4,7 @@ from readchar import readkey, key
 from math import ceil as roundup
 from termcolor import colored
 from inspect import signature
+from ansiwrap import wrap
 from time import sleep
 import cursor
 import os
@@ -185,9 +186,10 @@ class ConsoleListInterface:
         if items == None:
             items = []
 
-        self._topText = ""
+        self._topText = [""]
 
         self._limits = limits
+
         # adding space for edge
         if edgeColor:
             self._limits[self.TOP] += 1
@@ -195,7 +197,7 @@ class ConsoleListInterface:
 
         self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]) - (edgeColor is not None)   # adding space for edge
         self._consoleBottom  = 20#(os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]) - (edgeColor is not None) # adding space for edge
-        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+        self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
         
@@ -248,30 +250,6 @@ class ConsoleListInterface:
         """
         return (self._column - 1) * self._itemsPerColumn + self._line - 1
 
-    def _getLinesOfSetText(self):
-        """Calculates the number of lines of the text set at top. 
-        
-        Returns:
-            int: the number of lines of the text set at the top.
-
-        """
-        # fixed this calculation, for each separate line, it's the number of times it is over the interface width
-        # ANSI escape codes are removed from each line, to avoid counting them as overflow (since they aren't actual characters printed to console)
-        return self._topText.count('\n') + sum([(len(stripANSIfromText(line)) // os.get_terminal_size()[0]) for line in self._topText.split('\n')]) + 1
-
-    def _splitTextLine(self, textLine):
-        maxLength = self._consoleRight - self._limits[self.TOP]
-
-        splitText = [textLine]
-        print()
-        while any(maxLength < len(stripANSIfromText(line)) for line in splitText):
-            for pos in range(len(splitText)):
-                if maxLength < len(stripANSIfromText(splitText[pos])):
-                    splitText = splitText[:pos] + [splitText[pos][:maxLength], splitText[pos][maxLength:]] + splitText[pos + 1:]
-
-        input(splitText)
-        # return "\n".join(splitText)
-
 
     def printList(self):
         """Printing the items of the list that are currently in focus.
@@ -296,7 +274,7 @@ class ConsoleListInterface:
             # saving position
             currPos = self._getPos()
 
-            self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+            self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
             self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
             
             self._totalColumns     = roundup(len(self._items) / self._itemsPerColumn)
@@ -330,8 +308,9 @@ class ConsoleListInterface:
             moveCursor(self._consoleBottom + 1, self._limits[self.LEFT] - 2)
             print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
 
-        moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
-        print(colored(self._topText, self._topTextColor, self._bgColor))
+        for pos in range(len(self._topText)):
+            moveCursor(self._limits[self.TOP] + pos, self._limits[self.LEFT])
+            print(colored(self._topText[pos], self._topTextColor, self._bgColor))
 
         focusItems = self._items[(self._leftmostColumn - 1) * self._itemsPerColumn:]
 
@@ -343,7 +322,7 @@ class ConsoleListInterface:
             if self._shownColumns < printColumn:
                 break
         
-            moveCursor(printLine + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            moveCursor(printLine + len(self._topText) - 1 + self._limits[self.TOP] - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
 
             if paramNo == 1:
                 item = f'    {self._printFunc(item)}'
@@ -381,12 +360,12 @@ class ConsoleListInterface:
             self.printList()
 
         while (True):
-            moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
             print(colored(" -> ", self._pointerColor, self._bgColor))
             # print(f'{self._column} {self._line}')           # debugging, current column and line
             # print(f'{self._leftmostColumn} {self._column}') # debugging, leftmost column and current column
             # print(self._getPos())                           # debugging, current position in list
-            moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
                         
             try:
                 command = lowercaseKey(readkey())
@@ -694,7 +673,7 @@ class ConsoleListInterface:
 
         """
 
-        moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
         print(colored("   ", on_color=self._bgColor))
 
         if newPos < 0:
@@ -713,7 +692,7 @@ class ConsoleListInterface:
         if savedLeftMost != self._leftmostColumn:
             self.printList()
         
-        moveCursor(self._line + self._getLinesOfSetText() - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
         print(colored(" -> ", self._pointerColor, self._bgColor))
 
 
@@ -728,28 +707,15 @@ class ConsoleListInterface:
         """
         if not text:
             text = ""
-        
-        text += '\n'
 
-        prevLines = self._getLinesOfSetText()
         pos = self._getPos()
 
-        self._topText = text
-        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+        self._topText = []
+        for line in text.split('\n'):
+            self._topText += wrap(line, self._consoleRight - self._limits[self.TOP])
+        self._topText.append(" ")
+        self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
-        # if the new top text has the same number of lines as the old text, the list will be printed starting at the same line (so no need to reprint)
-        if prevLines == self._getLinesOfSetText():
-            # cleaning previous text
-            for line in range(self._topText.count('\n')):
-                moveCursor(self._limits[self.TOP] + line, self._limits[self.LEFT])
-                print(colored(' ' * (self._consoleRight - self._limits[self.LEFT] + 1), on_color=self._bgColor))
-
-            moveCursor(self._limits[self.TOP], self._limits[self.LEFT])
-            print(colored(text, self._topTextColor, self._bgColor))
-            return
-
-        # if the number of top text lines has changed, the relative _line and _column positions might have changed as well
-        # therefore, _line and _column values are updated based on the absolute position in the list
         self.updatePos(pos)
         
         if not dontPrintList:
@@ -765,8 +731,8 @@ class ConsoleListInterface:
         setTitle(title)
 
     def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, limits: dict[str: int] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
-                  edgeColor: str = None, helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
-                  bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
+                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
+                  edgeColor: Union[str, tuple[int, int, int]] = None, bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
         """Change one or more of the configurable functionalities.
 
         Args:
@@ -788,9 +754,6 @@ class ConsoleListInterface:
                                                                   If it has two parameters, the second one is the maximum name width before cut-off.
                                                                   If it has three parameters, the third one is the color for the list items.
                                                                   Reset the printing function by configuring it to the 'ConsoleListInterface.defaultPrintFunc' function. 
-
-            edgeColor (str): string of characters to be printed after console screen is cleared, but before the list is printed.
-                                   This can be used (along with 'limits') for things like creating a visual frame around the console application.
 
             helpPage (str): new user instructions for all application commands.
 
@@ -897,7 +860,7 @@ class ConsoleListInterface:
         # updating internal parameters
         self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in self._limits else self._limits[self.RIGHT]) - (self._edgeColor is not None)   # adding space for edge
         self._consoleBottom  = (os.get_terminal_size()[1] if self.BOTTOM not in self._limits else self._limits[self.BOTTOM]) - (self._edgeColor is not None) # adding space for edge
-        self._itemsPerColumn = max(self._consoleBottom - 2 - self._getLinesOfSetText() + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
+        self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
         self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
         self._maxNameWidth = int(self._consoleRight / self._shownColumns) - self._SPACESBEFORE
         self._leftmostColumn = max(self._column - self._shownColumns + 1, 1)

@@ -659,8 +659,6 @@ class ConsoleListInterface:
                 
                 else:
                     sleep(waitInsteadOfEnter)
-            else:
-                top += len(splitMessage)
 
         functionReturn = None
 

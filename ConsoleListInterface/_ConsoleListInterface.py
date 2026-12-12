@@ -705,18 +705,27 @@ class ConsoleListInterface:
                                   to avoid some unnecessary reprints.
          
         """
+        # guard for text=None for whatever reason
         if not text:
             text = ""
 
-        pos = self._getPos()
+        # save position
+        currPos = self._getPos()
 
         self._topText = []
         for line in text.split('\n'):
-            self._topText += wrap(line, self._consoleRight - self._limits[self.TOP])
-        self._topText.append(" ")
+            # empty lines are transformed into empty lists by wrap
+            # adding empty strings this way allows using newlines 
+            # to change space between topText and list
+            if not line or line.isspace():
+                self._topText += [""]
+            else:
+                self._topText += wrap(line, self._consoleRight - self._limits[self.TOP])
+        self._topText += [""]
         self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
-        self.updatePos(pos)
+        # revert to position
+        self.updatePos(currPos)
         
         if not dontPrintList:
             self.printList()

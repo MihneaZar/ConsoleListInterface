@@ -264,13 +264,8 @@ class ConsoleListInterface:
         moveCursor(self._consoleBottom + 1, self._limits[self.LEFT] - 2)
         print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
 
-
-    def printList(self):
-        """Printing the items of the list that are currently in focus.
-        
-        As long as all printing outside a ConsoleListInterface is done through the separateInteraction function, 
-        the interface will reprint the list automatically.
-        """
+    def _updateSize(self):
+        """Update console size when window size is changed."""
         # console size has been changed on at least one dimension without limit
         changedSize = False
 
@@ -308,6 +303,16 @@ class ConsoleListInterface:
 
             # returning to saved position
             self.updatePos(currPos)
+
+
+    def printList(self):
+        """Printing the items of the list that are currently in focus.
+        
+        As long as all printing outside a ConsoleListInterface is done through the separateInteraction function, 
+        the interface will reprint the list automatically.
+        """
+
+        self._updateSize()
 
         cls()
 
@@ -736,6 +741,9 @@ class ConsoleListInterface:
                                   to avoid some unnecessary reprints.
          
         """
+        # first, update the size of the console (for if window size was changed)
+        self._updateSize()
+
         # guard for text=None for whatever reason
         if not text:
             text = ""

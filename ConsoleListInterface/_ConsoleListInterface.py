@@ -634,8 +634,9 @@ class ConsoleListInterface:
             top = self._separateInteractionPos
             left = self._limits[self.LEFT] 
 
-            # if not printing edges when there are edges, move left to where the edge would be 
+            # if not printing edges when there are edges, move left and up to where the edge would be 
             if not printEdges and self._edgeColor:
+                top  -= 1
                 left -= 2 
         
         moveCursor(top, left)
@@ -895,7 +896,7 @@ class ConsoleListInterface:
 
         self._limits    = limits if limits is not None else self._limits
         prevEdgeColor   = self._edgeColor
-        self._edgeColor = edgeColor if edgeColor else None if edgeColor == "" else self._edgeColor 
+        self._edgeColor = edgeColor if edgeColor else None if edgeColor == "" else self._edgeColor
 
         # edges were added, add space for them
         if prevEdgeColor is None and self._edgeColor is not None:
@@ -926,8 +927,6 @@ class ConsoleListInterface:
         
         if printFunc is not None:
             self._printFunc = printFunc
-
-        self._edgeColor = edgeColor
 
         if helpPage is not None:
             self._helpPage = helpPage.split("\n")

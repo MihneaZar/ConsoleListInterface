@@ -141,7 +141,8 @@ class MenuInterface(ConsoleListInterface):
                                             helpPage=_HELPPAGEMAIN, disableHelp=disableHelp, pointerColor=pointerColor, helpSearchColor=helpColor, edgeColor=edgeColor, bgColor=bgColor, 
                                             dontPrintList=True, supressColorWarning=supressColorWarning) # dontPrintList=True since the list will be printed in setTopText
 
-        self.setTopText(colored(next(iter(menuStructure.keys())), self._submenuColor) + '\n', dontPrintList=dontPrintMenu) # Main Menu name
+        menuTitle = next(iter(menuStructure.keys()))
+        self.setTopText("\n".join([colored(line, self._submenuColor) for line in menuTitle.split('\n')]) + '\n', dontPrintList=dontPrintMenu) # Main Menu name
     
 
     def _menuPrintFunc(optionName: str, maxNameWidth: int, currentMenu: dict[str: Optional[dict]], submenuColor: Union[str, tuple[int, int, int]], optionColor: Union[str, tuple[int, int, int]], truncateNames: bool):
@@ -235,7 +236,7 @@ class MenuInterface(ConsoleListInterface):
         self._menuStructure[newMainMenu] = self._menuStructure.pop(next(iter(self._menuStructure.keys())))
 
         if self._currentPath == []:
-            self.setTopText(colored(newMainMenu, self._submenuColor) + '\n')
+            self.setTopText("\n".join([colored(line, self._submenuColor) for line in newMainMenu.split('\n')]) + '\n')
 
     def changeOptionNames(self, path: list[str], changes: dict[str, str]):
         """Change the name of options for a menu.

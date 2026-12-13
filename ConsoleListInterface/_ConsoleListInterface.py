@@ -69,7 +69,7 @@ class ConsoleListInterface:
                                                If int tuple, it will be the RGB values.
 
         Returns:
-            The truncated name.
+            str: the truncated name.
 
         """
         if len(item) <= maxNameWidth:
@@ -198,7 +198,7 @@ class ConsoleListInterface:
             self._limits[self.LEFT] += 2
 
         self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]) - (edgeColor is not None)   # adding space for edge
-        self._consoleBottom  = 20#(os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]) - (edgeColor is not None) # adding space for edge
+        self._consoleBottom  = (os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]) - (edgeColor is not None) # adding space for edge
         self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)

@@ -11,7 +11,8 @@ setup(
     packages=['ConsoleListInterface'],
     install_requires=['readchar>=4.2.1',
                       'cursor>=1.3.5',                     
-                      'termcolor>=3.3.0'
+                      'termcolor>=3.3.0',
+                      'ansiwrap>=0.8.4'
                       ],
 
     classifiers=[

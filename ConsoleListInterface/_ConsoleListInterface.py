@@ -628,8 +628,6 @@ class ConsoleListInterface:
             else: 
                 top  = 0
                 left = 0
-                moveCursor(0, 0)
-            top = self._limits[self.TOP]
         else:
             top = self._separateInteractionPos
             left = self._limits[self.LEFT] 

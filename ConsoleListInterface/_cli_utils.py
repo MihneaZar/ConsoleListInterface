@@ -317,6 +317,9 @@ def lowercaseKey(key: str):
         
     """
 
+    if key is None:
+        return None
+
     return key.lower() if len(key) == 1 else key
 
 def splitText(text: str, width: int):

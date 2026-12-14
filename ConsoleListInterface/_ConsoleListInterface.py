@@ -84,7 +84,7 @@ class ConsoleListInterface:
                  shownColumns: int = 3, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = defaultPrintFunc, helpPage: str = DEFAULTHELP, disableHelp: bool = False, 
                  topTextColor: Union[str, tuple[int, int, int]] = 'light_grey', itemColor: Union[str, tuple[int, int, int]] = 'light_grey', pointerColor: Union[str, tuple[int, int, int]] = 'light_grey',
                  helpSearchColor: Union[str, tuple[int, int, int]] = 'light_grey', edgeColor: Optional[Union[str, tuple[int, int, int]]] = None, bgColor: Union[str, tuple[int, int, int]] = 'on_black', 
-                 dontPrintList: bool = False, supressColorWarning: bool = False):
+                 dontPrintList: bool = False, clearOnPrintList=True, supressColorWarning: bool = False):
         """Intializes console interface.
 
         Args:
@@ -137,6 +137,8 @@ class ConsoleListInterface:
                                              If string, must be compatible with termcolor.colored highlight (on_{color}).
                                              If int tuple, it will be the RGB values.
                                              Note: the ConsoleListInterface will only apply bgColor to what it prints, not the entire console.
+
+            clearOnPrintList (bool): set False to avoid clearing the screen when printing the list of items.
         
             dontPrintList (bool): set True to stop the list from being printed on __init__.
 
@@ -224,6 +226,7 @@ class ConsoleListInterface:
         self._pointerColor    = pointerColor
         self._bgColor         = bgColor
         self._helpSearchColor = helpSearchColor
+        self._clearOnPrintList = clearOnPrintList
 
         self._totalColumns      = roundup(len(self._items) / self._itemsPerColumn)
         self._lastColumnHeight  = len(self._items) % self._itemsPerColumn
@@ -317,7 +320,8 @@ class ConsoleListInterface:
 
         self._updateSize()
 
-        cls()
+        if self._clearOnPrintList:
+            cls()
 
         # printing edge
         if self._edgeColor:
@@ -783,8 +787,8 @@ class ConsoleListInterface:
         setTitle(title)
 
     def configure(self, specialCommands: list[str] = None, rebindCommands: dict[str, str] = None, limits: dict[str: int] = None, shownColumns: int = None, printFunc: Callable[[str, int, Union[str, tuple[int, int, int]]], int] = None,  
-                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, 
-                  edgeColor: Union[str, tuple[int, int, int]] = None, bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, dontPrintList: bool = False, supressColorWarning: bool = False):
+                  helpPage: str = None, topTextColor: Union[str, tuple[int, int, int]] = None, itemColor: Union[str, tuple[int, int, int]] = None, pointerColor: Union[str, tuple[int, int, int]] = None, edgeColor: Union[str, tuple[int, int, int]] = None, 
+                  bgColor: Union[str, tuple[int, int, int]] = None, helpSearchColor: Union[str, tuple[int, int, int]] = None, clearOnPrintList: bool = None, dontPrintList: bool = False, supressColorWarning: bool = False):
         """Change one or more of the configurable functionalities.
 
         Args:
@@ -833,6 +837,8 @@ class ConsoleListInterface:
             helpSearchColor (str | (int, int, int)): the color for the help-page and search messages (the default is the standard console light grey).
                                                      If string, must be compatible with termcolor.colored.
                                                      If int tuple, it will be the RGB values.
+
+            clearOnPrintList (bool): set False to avoid clearing the screen when printing the list of items.
 
             dontPrintList (bool): set True to stop the list from being printed when the visible interface is changed.
 
@@ -943,6 +949,9 @@ class ConsoleListInterface:
 
         if helpSearchColor is not None:
             self._helpSearchColor = helpSearchColor
+
+        if clearOnPrintList is not None:
+            self._clearOnPrintList = clearOnPrintList
 
         # if any of these properties have been reconfigured, the visible interface will have changed
         if any(param is not None for param in [limits, shownColumns, printFunc, topTextColor, itemColor, pointerColor, edgeColor, bgColor, helpSearchColor]) and not dontPrintList:

@@ -58,6 +58,17 @@ class ConsoleListInterface:
     RIGHT  = "right"
 
 
+    @staticmethod
+    def getInternalCommands():
+        """Get the list of ConsoleListInterface internal commands.
+
+        Returns:
+            list[str]: the list of internal commands
+        
+        """
+        return ConsoleListInterface._INTERNALCOMMANDS
+
+
     def defaultPrintFunc(item: str, maxNameWidth: int, itemColor: Union[str, tuple[int, int, int]]):
         """Default printing function for item names.
 

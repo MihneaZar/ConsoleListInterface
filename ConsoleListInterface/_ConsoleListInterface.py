@@ -1,4 +1,4 @@
-from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, splitText
+from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, splitText, stripANSIfromText
 from typing import Callable, Any, Optional, Union
 from readchar import readkey, key
 from math import ceil as roundup
@@ -56,6 +56,9 @@ class ConsoleListInterface:
     BOTTOM = "bottom"
     LEFT   = "left"
     RIGHT  = "right"
+
+    class UnknownTopTextFormatError(Exception):
+        """Error for wrong format of 'text' in 'setTopText'."""
 
 
     @staticmethod
@@ -759,11 +762,23 @@ class ConsoleListInterface:
         print(colored(" -> ", self._pointerColor, self._bgColor))
 
 
-    def setTopText(self, text = str, dontPrintList: bool = False):
+    def setTopText(self, text = Union[str, list[list[str]]], dontPrintList: bool = False):
         """Set text to be displayed above the list.
+        Important note: if 'text' is string, then the text will be split into multiple lines with the 'splitText' function.
+        Unfortunately, if the text uses ANSI escape codes (such as the ones for showing colored text), 'splitText' will most likely split it wrong.
+        Therefore, for text with long lines which will likely need to be wrapped before the edge, it is preferable to use the other option for 'text',
+        explained bellow.
 
         Args:
-            text (str): text to be displayed.
+            text (str | list[list[str]]): text to be displayed. If string, it will be split by the newline characters, then split further with 'splitText'.
+                                          If list[list[str]], each list[str] represents a line (all newlines will be stripped).
+                                          Each string in the sublist should be a non-splitable string of characters, such as a single word,
+                                          one or more words using the same ANSI escape code sequence, etc.
+                                          Note that no extra characters (including spaces) will be added between the strings.
+                                          Each empty list within the primary list is treated as a newline character.
+                                          This will ensure that, even wrapped, the text retains its colors and it doesn't split words in the middle.
+
+
             dontPrintList (bool): will stop this function from reprinting list,
                                   to avoid some unnecessary reprints.
          
@@ -778,8 +793,42 @@ class ConsoleListInterface:
         # save position
         currPos = self._getPos()
 
-        # top text will be a list of lines to be placed at the top of the interface
-        self._topText = splitText(text, self._consoleRight - self._limits[self.TOP]) + [""] # forcing an extra line so that topText and the list items don't overlap    
+        width = self._consoleRight - self._limits[self.TOP]
+
+        # text is given as a simple string
+        if isinstance(text, str):
+            # top text will be a list of lines to be placed at the top of the interface
+            self._topText = splitText(text, width)   
+
+        # text is given as list[list[str]]
+        elif isinstance(text, list) and (text == [] or isinstance(text[0], list)):
+            topText = []
+            for line in text:
+                if not line:
+                    topText += [""]
+                    continue
+                
+                currLines = [""]
+                for string in line:
+                    # removing newlines
+                    string = string.replace('\n', '')
+                    # if the combined length of the last line added and the current string (ignoring ANSI) is smaller or equal to width
+                    if len(stripANSIfromText(currLines[-1] + string)) <= width:
+                        currLines[-1] += string
+                    # otherwise, create a new line
+                    else:
+                        currLines.append(string)
+
+                topText += currLines
+
+            self._topText = topText
+
+        # throw error, just in case
+        else:
+            raise self.UnknownTopTextFormatError
+
+        self._topText += [""] # forcing an extra line so that topText and the list items don't overlap  
+        
         self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
 
         # revert to position

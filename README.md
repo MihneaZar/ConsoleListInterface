@@ -30,8 +30,6 @@ Note: to simplify the implementation, the options are string-key dictionary entr
 - ```splitText``` -> splits text with ANSI control code sequences into shorter lines;
 - ```waitForEnter``` -> function for waiting specifically for enter to be pressed (also using readchar).
 
-Note: ```stripANSIfromText``` was removed, since the now utilised [ansiwrap](https://pypi.org/project/ansiwrap/) library includes the ```strip_color``` function with the same purpose.
-
 ## Example Usages
 - [Autocomplete](examples/Autocomplete) is how the function for console input with the autocomplete feature can be used;
 - [Simple Console Interface](examples/Simple%20Console%20Interface) is the simplest version of using the ConsoleListInterface class;

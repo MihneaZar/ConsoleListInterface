@@ -1,9 +1,9 @@
 from typing import Callable, Union, Optional
 from readchar import readkey, key
 from termcolor import colored
-from ansiwrap import wrap
 import sys
 import os
+import re
 
 
 # first 31 ascii characters are control characters ignored by the autocomplete 
@@ -322,6 +322,21 @@ def lowercaseKey(key: str):
 
     return key.lower() if len(key) == 1 else key
 
+def stripANSIfromText(text: str):
+    """Strips ANSI escape codes from text (such as the codes for writing to console in different colors, or moving the cursor to specific coordinates).
+    
+    Args:
+        text (str): text to be stripped of ANSI escape codes.
+
+    Returns:
+        str: text stripped of ANSI escape codes.
+
+    """
+    # regular expression for ANSI escape codes
+    ansiEscape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+
+    return ansiEscape.sub('', text)
+
 def splitText(text: str, width: int):
     """Splits text with ANSI control code sequences into shorter lines.
             
@@ -332,7 +347,7 @@ def splitText(text: str, width: int):
     Returns:
         list[str]: the list of lines, split from the original text.
 
-    """
+    """ 
     textLines = []
     for line in text.split('\n'):
         # empty lines are transformed into empty lists by wrap
@@ -340,8 +355,15 @@ def splitText(text: str, width: int):
         # to create additional empty space after the text
         if not line or line.isspace():
             textLines += [""]
+        # otherwise, keep splitting line until it's not too long
         else:
-            textLines += wrap(line, width)
+            splitLine = [line]
+            while any(width < len(stripANSIfromText(line)) for line in splitLine):
+                for pos in range(len(splitLine)):
+                    if width < len(stripANSIfromText(splitLine[pos])):
+                        splitLine = splitLine[:pos] + [splitLine[pos][:width], splitLine[pos][width:]] + splitLine[pos + 1:]
+
+            textLines += splitLine
 
     return textLines
 

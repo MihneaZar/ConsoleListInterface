@@ -360,8 +360,10 @@ def splitText(text: str, width: int):
             splitLine = [line]
             while any(width < len(stripANSIfromText(line)) for line in splitLine):
                 for pos in range(len(splitLine)):
+                    ansiLen  = len(splitLine[pos][:width]) - len(stripANSIfromText(splitLine[pos][:width]))
                     if width < len(stripANSIfromText(splitLine[pos])):
-                        splitLine = splitLine[:pos] + [splitLine[pos][:width], splitLine[pos][width:]] + splitLine[pos + 1:]
+                        # splitting line at width, ignoring ansi codes until width position
+                        splitLine = splitLine[:pos] + [splitLine[pos][:width + ansiLen], splitLine[pos][width + ansiLen:]] + splitLine[pos + 1:]
 
             textLines += splitLine
 

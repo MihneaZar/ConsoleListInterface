@@ -324,7 +324,7 @@ class MenuInterface(ConsoleListInterface):
             
         # if adding options in the current submenu
         if path == self._currentPath:
-            self.updateList(list(self._currentMenu.keys(), dontPrintList=dontPrintMenu))
+            self.updateList(list(self._currentMenu.keys()), dontPrintList=dontPrintMenu)
 
     
     def selectOption(selectedOption: str, newSelectedOption: str, options: list[str], selectedText: str = "(selected)", padding: bool = True, maxOptionLength: Optional[int] = None):

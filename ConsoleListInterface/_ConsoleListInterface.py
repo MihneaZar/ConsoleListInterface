@@ -692,11 +692,16 @@ class ConsoleListInterface:
 
         return functionReturn
 
+    def getInteractionPos(self):
+        """Returns the position for interactions.
+        Useful for interactions with functions which require more than one line, when there are edges or there is a left limit 
+        """
+        return self._separateInteractionPos
+    
 
     def getItems(self):
         """Returns the current list of items.
         Especially useful if ctrl+n, ctrl+r and delete are kept as internal commands.
-
         """
 
         return self._items

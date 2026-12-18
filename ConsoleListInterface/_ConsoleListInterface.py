@@ -702,11 +702,12 @@ class ConsoleListInterface:
         return self._items
 
 
-    def updateList(self, newItems: list[str]):
+    def updateList(self, newItems: list[str], dontPrintList: bool = False):
         """Update interface list.
 
         Args:
             newItems (list[str]): the new list of selectable items.
+            dontPrintList (bool): set to True to not reprint list after update.
 
         """
 
@@ -729,7 +730,8 @@ class ConsoleListInterface:
             if (self._column == self._totalColumns and self._lastColumnHeight < self._line):
                 self._line = self._lastColumnHeight
 
-        self.printList()
+        if not dontPrintList:
+            self.printList()
 
     def updatePos(self, newPos: int):
         """Manually change position in list, and reprints it if needed.

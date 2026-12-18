@@ -238,13 +238,15 @@ class MenuInterface(ConsoleListInterface):
         if self._currentPath == []:
             self.setTopText("\n".join([colored(line, self._submenuColor) for line in newMainMenu.split('\n')]) + '\n')
 
-    def changeOptionNames(self, path: list[str], changes: dict[str, str]):
+    def changeOptionNames(self, path: list[str], changes: dict[str, str], dontPrintMenu: bool = False):
         """Change the name of options for a menu.
 
         Args:
             path (list[str]): path to the menu to change.
             changes (str: str): dictionary with the old names of the options as the keys, and the new names as values.
                                 Only needed for the options whose name changes.
+            dontPrintMenu (bool): if set to true, changing name of options in current menu, or the title of the current submenu,
+                                  will not trigger a reprint of the menu.
 
         """
         menu = next(iter(self._menuStructure.values()))
@@ -258,7 +260,7 @@ class MenuInterface(ConsoleListInterface):
 
         # changing option names in the current submenu
         if path == self._currentPath:
-            self.updateList(list(self._currentMenu.keys()))
+            self.updateList(list(self._currentMenu.keys()), dontPrintList=dontPrintMenu)
             return
 
         # changing name of submenu in the current path
@@ -267,11 +269,11 @@ class MenuInterface(ConsoleListInterface):
 
             # changing name of current submenu
             if len(self._currentPath) == len(path) + 1:
-                self.setTopText(colored(self._currentPath[-1], self._submenuColor) + '\n')
+                self.setTopText(colored(self._currentPath[-1], self._submenuColor) + '\n', dontPrintList=dontPrintMenu)
             return
 
                 
-    def addOptions(self, path: list[str], options: dict[str, dict], insertBefore: str = None):
+    def addOptions(self, path: list[str], options: dict[str, dict], insertBefore: str = None, dontPrintMenu: bool = False):
         """Add options to a submenu.
 
         Args:
@@ -279,6 +281,7 @@ class MenuInterface(ConsoleListInterface):
             options (str: dict): dictionary with the new submenus and options.
             insertBefore (str): if this option exists in the menu set to change, the new options will be inserted before it.
                                 Otherwise, the new options are inserted at the bottom of the menu.
+            dontPrintMenu (bool): if set to true, adding options to current menu will not trigger reprinting of menu.
 
         """
         menu = next(iter(self._menuStructure.values()))
@@ -296,9 +299,9 @@ class MenuInterface(ConsoleListInterface):
             
         # if adding options in the current submenu
         if path == self._currentPath:
-            self.updateList(list(self._currentMenu.keys()))
+            self.updateList(list(self._currentMenu.keys()), dontPrintList=dontPrintMenu)
 
-    def removeOptions(self, path: list[str], options: list[str]):
+    def removeOptions(self, path: list[str], options: list[str], dontPrintMenu: bool = False):
         """Remove options from a submenu.
 
         Important note: removing a previous submenu in the current path that is not the current submenu will create undefined behaviour,
@@ -307,6 +310,7 @@ class MenuInterface(ConsoleListInterface):
         Args:
             path (list[str]): path to the menu to change.
             options (list[str]): list of options to remove.
+            dontPrintMenu (bool): if set to true, removing options from current menu will not trigger reprinting of menu.
 
         """
         menu = next(iter(self._menuStructure.values()))
@@ -320,7 +324,7 @@ class MenuInterface(ConsoleListInterface):
             
         # if adding options in the current submenu
         if path == self._currentPath:
-            self.updateList(list(self._currentMenu.keys()))
+            self.updateList(list(self._currentMenu.keys(), dontPrintList=dontPrintMenu))
 
     
     def selectOption(selectedOption: str, newSelectedOption: str, options: list[str], selectedText: str = "(selected)", padding: bool = True, maxOptionLength: Optional[int] = None):

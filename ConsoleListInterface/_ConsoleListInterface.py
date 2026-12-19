@@ -393,12 +393,13 @@ class ConsoleListInterface:
             self.printList()
 
         while (True):
-            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
-            print(colored(" -> ", self._pointerColor, self._bgColor))
-            # print(f'{self._column} {self._line}')           # debugging, current column and line
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
+            print(colored("->", self._pointerColor, self._bgColor))
+            # print(f'{self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1} {(self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT]}') # debugging, current line and column in console
+            # print(f'{self._line} {self._column}')           # debugging, current line and column in list
             # print(f'{self._leftmostColumn} {self._column}') # debugging, leftmost column and current column
             # print(self._getPos())                           # debugging, current position in list
-            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
                         
             try:
                 command = lowercaseKey(readkey())
@@ -422,7 +423,7 @@ class ConsoleListInterface:
 
 
                 if new_position != current_position:
-                    print(colored("   ", on_color=self._bgColor))
+                    print(colored("  ", on_color=self._bgColor))
 
                     self.updatePos(new_position)
                 
@@ -449,7 +450,7 @@ class ConsoleListInterface:
                                     next((i for i in range(len(self._items)) if self._searchStr in self._items[i].lower()), current_position))
 
                     if new_position != current_position:
-                        print(colored("   ", on_color=self._bgColor))
+                        print(colored("  ", on_color=self._bgColor))
 
                         self.updatePos(new_position)
                 
@@ -462,7 +463,7 @@ class ConsoleListInterface:
 
             # arrowkeys for moving within list
             if command == self._commandBind[key.UP]:
-                print(colored("   ", on_color=self._bgColor))
+                print(colored("  ", on_color=self._bgColor))
 
                 self._line -= 1
                 if self._line < 1:
@@ -471,7 +472,7 @@ class ConsoleListInterface:
                 continue
 
             if command == self._commandBind[key.DOWN]:
-                print(colored("   ", on_color=self._bgColor))
+                print(colored("  ", on_color=self._bgColor))
 
                 self._line += 1
                 if self._itemsPerColumn < self._line or (self._column == self._totalColumns and self._lastColumnHeight < self._line):
@@ -480,7 +481,7 @@ class ConsoleListInterface:
                 continue
                 
             if command == self._commandBind[key.LEFT]:
-                print(colored("   ", on_color=self._bgColor))
+                print(colored("  ", on_color=self._bgColor))
 
                 self._column -= 1
 
@@ -501,7 +502,7 @@ class ConsoleListInterface:
                 continue
                 
             if command == self._commandBind[key.RIGHT]:
-                print(colored("   ", on_color=self._bgColor))
+                print(colored("  ", on_color=self._bgColor))
 
                 self._column += 1
 
@@ -746,8 +747,8 @@ class ConsoleListInterface:
 
         """
 
-        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
-        print(colored("   ", on_color=self._bgColor))
+        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
+        print(colored("  ", on_color=self._bgColor))
 
         if newPos < 0:
             newPos = 0
@@ -1045,4 +1046,3 @@ class ConsoleListInterface:
         cls()
         cursor.show()
         moveCursor(0, 0)
-

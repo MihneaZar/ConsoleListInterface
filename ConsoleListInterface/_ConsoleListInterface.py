@@ -220,7 +220,7 @@ class ConsoleListInterface:
         self._separateInteractionPos = max(self._consoleBottom // 2 - 4, 0)
         
         self._shownColumns = shownColumns
-        self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE
+        self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE - 1
 
         self._column = (startPos) // self._itemsPerColumn + 1
         self._line   = (startPos) % self._itemsPerColumn + 1
@@ -316,8 +316,8 @@ class ConsoleListInterface:
                 self._totalColumns     = 1
                 self._lastColumnHeight = 1
 
-            self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE
-            self._shownColumns = self._consoleRight // (self._SPACESBEFORE + self._maxNameWidth)
+            self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE - 1
+            # self._shownColumns = self._consoleRight // (self._SPACESBEFORE + self._maxNameWidth)
 
             if self._shownColumns <= (self._column - self._leftmostColumn):
                 self._leftmostColumn = self._column - self._shownColumns + 1
@@ -572,7 +572,7 @@ class ConsoleListInterface:
             if command == self._commandBind['='] and 1 < self._shownColumns:
                 # changing the width of item names to maximum possible if we have one less column
                 self._shownColumns -= 1
-                self._maxNameWidth  = self._consoleRight // self._shownColumns - self._SPACESBEFORE
+                self._maxNameWidth  = self._consoleRight // self._shownColumns - self._SPACESBEFORE - 1
 
                 if self._shownColumns <= (self._column - self._leftmostColumn):
                     self._leftmostColumn += 1
@@ -584,7 +584,7 @@ class ConsoleListInterface:
             # making item names shorter
             if command == self._commandBind['-']:
                 # changing the width of item names to leave space for one additional column
-                newMaxNameWidth = self._consoleRight // (self._shownColumns + 1) - self._SPACESBEFORE
+                newMaxNameWidth = self._consoleRight // (self._shownColumns + 1) - self._SPACESBEFORE - 1
                 # checking that the **new** max width is at least equal to the minimum allowed
                 if self._MINNAMEWIDTH <= newMaxNameWidth:
                     self._shownColumns += 1
@@ -989,7 +989,7 @@ class ConsoleListInterface:
         self._consoleBottom  = (os.get_terminal_size()[1] if self.BOTTOM not in self._limits else self._limits[self.BOTTOM]) - (self._edgeColor is not None) # adding space for edge
         self._itemsPerColumn = max(self._consoleBottom - 2 - len(self._topText) + 1 - self._limits[self.TOP] + 1 - self._limits[self.TOP] + 1, 1) # help page message, then startPrintLine
         self._separateInteractionPos = max(int(self._consoleBottom / 2) - 4, 0)
-        self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE
+        self._maxNameWidth = self._consoleRight // self._shownColumns - self._SPACESBEFORE - 1
         self._leftmostColumn = max(self._column - self._shownColumns + 1, 1)
 
         # returning to saved position

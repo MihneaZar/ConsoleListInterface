@@ -1,6 +1,7 @@
 from typing import Callable, Union, Optional
 from readchar import readkey, key
 from termcolor import colored
+from queue import Queue
 import sys
 import os
 import re
@@ -321,6 +322,33 @@ def lowercaseKey(key: str):
         return None
 
     return key.lower() if len(key) == 1 else key
+
+def readThreadFunc(keys: Queue[str], stop: list[str], lowercase: bool = True):
+    """Function for running a non-blocking reading thread.
+    Ctrl+C interrupt will be ignored.
+    
+    Args:
+        keys (Queue[str]): a queue for the keys read from keyboard.
+        stop (list[str]): list of keys to stop running on (after adding to keys queue).
+        lowercase (bool): transform all read keys to lowercase.
+    
+    """
+
+    while True:
+        try:
+            command = readkey()
+            
+            if lowercase:
+                command = lowercaseKey(command)
+        
+        # ignoring ctrl+c interrupt
+        except KeyboardInterrupt:
+            command = key.CTRL_C
+
+        keys.put(command)
+
+        if command in stop:
+            break
 
 def stripANSIfromText(text: str):
     """Strips ANSI escape codes from text (such as the codes for writing to console in different colors, or moving the cursor to specific coordinates).

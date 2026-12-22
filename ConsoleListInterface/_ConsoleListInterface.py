@@ -1,9 +1,11 @@
-from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, splitText, stripANSIfromText
+from ConsoleListInterface._cli_utils import moveCursor, lowercaseKey, waitForEnter, cls, setTitle, autocomplete, readThreadFunc, splitText, stripANSIfromText
 from typing import Callable, Any, Optional, Union
 from readchar import readkey, key
 from math import ceil as roundup
+from queue import Queue, Empty
 from termcolor import colored
 from inspect import signature
+from threading import Thread
 from time import sleep
 import cursor
 import os
@@ -20,7 +22,6 @@ Controls:
     - ctrl+n     -> create new list item.
     - ctrl+r     -> rename selected item.
     - delete     -> delete selected item.
-    - ctrl+u     -> update printed list (if list or console size was changed).
     - '='/'-'    -> increase/decrease length of item names before they are cut off.
     - '?'        -> display current help page.
     - escape     -> quit application.
@@ -48,7 +49,7 @@ class ConsoleListInterface:
     # the commands recognized by default by the interface
     # the interface will ignore them if they are passed to the specialCommands list
     # and they can be rebound to other keys through the rebindCommands dictionary
-    _INTERNALCOMMANDS = [key.UP, key.DOWN, key.LEFT, key.RIGHT, key.CTRL_F, '\\', key.CTRL_N, key.CTRL_R, key.DELETE, key.CTRL_U, '=', '-', '?']
+    _INTERNALCOMMANDS = [key.UP, key.DOWN, key.LEFT, key.RIGHT, key.CTRL_F, '\\', key.CTRL_N, key.CTRL_R, key.DELETE, '=', '-', '?']
 
 
     # for the 'limits' parameter
@@ -325,6 +326,8 @@ class ConsoleListInterface:
             # returning to saved position
             self.updatePos(currPos)
 
+        return changedSize
+
 
     def printList(self):
         """Printing the items of the list that are currently in focus.
@@ -376,7 +379,6 @@ class ConsoleListInterface:
             moveCursor(self._consoleBottom, self._limits[self.LEFT])
             print(colored(f"Type '{self._commandBind['?']}' for help page.", self._helpSearchColor, self._bgColor), end='', flush=True)
 
-    
     def interact(self, reprintList: bool = False) -> tuple[str, int]:
         """Interacting with the interface, until a special command is issued.
 
@@ -393,6 +395,12 @@ class ConsoleListInterface:
         if reprintList:
             self.printList()
 
+        keys = Queue()
+
+        # using a thread for reading keys so that, in parallel, the interface size can be updated if console size is changed
+        readkeyThread = Thread(target=readThreadFunc, args=(keys, self._specialCommands + [self._commandBind[key.CTRL_N], self._commandBind[key.CTRL_R]]))
+        readkeyThread.start()
+
         while (True):
             moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
             print(colored("->", self._pointerColor, self._bgColor))
@@ -401,17 +409,19 @@ class ConsoleListInterface:
             # print(f'{self._column} {self._leftmostColumn}')   # debugging, current column and leftmost column
             # print(self._getPos())                           # debugging, current position in list
             moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
-                        
+
             try:
-                command = lowercaseKey(readkey())
-            
-            # ignoring ctrl+c interrupt
-            except KeyboardInterrupt:
-                command = key.CTRL_C
+                command = keys.get(block=False)
+            except Empty:
+                if self._updateSize():
+                    self.printList()
+
+                continue
 
             
             # special command was issued
             if command in self._specialCommands:
+                readkeyThread.join()
                 return command, self._getPos()
 
 
@@ -533,6 +543,8 @@ class ConsoleListInterface:
                 # updating position to last element, which is where the new one will be
                 self.updatePos(len(self._items) - 1)
 
+                readkeyThread.join()
+
                 # returns command and the position of the new item
                 return command, self._getPos()
 
@@ -547,6 +559,8 @@ class ConsoleListInterface:
                 if newName and not newName.isspace():
                     self._items[pos] = newName
                     self.printList()
+
+                    readkeyThread.join()
 
                     # returns command and the position of the renamed item
                     return command, pos
@@ -607,12 +621,6 @@ class ConsoleListInterface:
                 print(colored("Press enter to continue.", on_color=self._bgColor))
                 waitForEnter()
                 cls()
-                self.printList()
-
-                continue
-
-            # refreshing list (for console size change)
-            if command == self._commandBind[key.CTRL_U]:
                 self.printList()
 
                 continue
@@ -694,13 +702,13 @@ class ConsoleListInterface:
 
         return functionReturn
 
+
     def getInteractionPos(self):
         """Returns the position for interactions.
         Useful for interactions with functions which require more than one line, when there are edges or there is a left limit 
         """
         return self._separateInteractionPos
     
-
     def getItems(self):
         """Returns the current list of items.
         Especially useful if ctrl+n, ctrl+r and delete are kept as internal commands.

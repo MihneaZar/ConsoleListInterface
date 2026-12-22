@@ -28,6 +28,7 @@ Note: to simplify the implementation, the options are string-key dictionary entr
 - ```cls``` -> clears the screen;
 - ```setTitle``` -> sets the title of the console window (might not work);
 - ```lowercaseKey``` -> transforms key to lowercase for case-insensitive searches, without changing multi-character keys (like the arrow keys);
+- ```readThreadFunc``` -> function for running a non-blocking reading thread;
 - ```stripANSIfromText``` -> removes all ANSI control code sequences from text;
 - ```splitText``` -> splits text with ANSI control code sequences into shorter lines;
 - ```waitForEnter``` -> function for waiting specifically for enter to be pressed (also using readchar).

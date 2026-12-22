@@ -286,7 +286,15 @@ class ConsoleListInterface:
         print(colored('└' + width * '─' + '┘', self._edgeColor), end='')
 
     def _updateSize(self):
-        """Update console size when window size is changed."""
+        """Update console size when window size is changed.
+        
+        Returns:
+            bool: True if size was changed, False otherwise.
+
+        """
+
+
+        
         # console size has been changed on at least one dimension without limit
         changedSize = False
 
@@ -335,8 +343,6 @@ class ConsoleListInterface:
         As long as all printing outside a ConsoleListInterface is done through the separateInteraction function, 
         the interface will reprint the list automatically.
         """
-
-        self._updateSize()
 
         if self._clearOnPrintList:
             cls()

@@ -668,7 +668,6 @@ class ConsoleListInterface:
 
             # if not printing edges when there are edges, move left and up to where the edge would be 
             if not printEdges and self._edgeColor:
-                top  -= 1
                 left -= 2 
         
         moveCursor(top, left)

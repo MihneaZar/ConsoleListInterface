@@ -761,7 +761,7 @@ class ConsoleListInterface:
 
         """
 
-        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
+        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] + 1)
         print(colored("  ", on_color=self._bgColor))
 
         if newPos < 0:

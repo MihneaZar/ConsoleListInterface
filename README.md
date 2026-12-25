@@ -1,7 +1,7 @@
-Console List Interface
+# Console List Interface
 
 ## Description
-A library for interacting with a list of items in the console/terminal.
+The library for a Python interface which allows you to interact with a list of items in the console/terminal.
 
 ## Requirements (installed on setup)
 - The [python-readchar](https://pypi.org/project/readchar/) library for reading keystrokes;

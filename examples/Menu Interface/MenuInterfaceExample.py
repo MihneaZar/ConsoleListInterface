@@ -20,9 +20,9 @@ def main():
     volume_level = 50
     
     if yaml_imported:
-        menu = MenuInterface(yaml.load(open("example_menu.yaml"), Loader=yaml.FullLoader))
+        menu = MenuInterface(yaml.load(open("example_menu.yaml"), Loader=yaml.FullLoader), edgeColor="blue")
     else:
-        menu = MenuInterface(json.load(open("example_menu.json")))
+        menu = MenuInterface(json.load(open("example_menu.json")), edgeColor="blue")
 
     while True:
         path = menu.interactWithMenu()
@@ -37,16 +37,13 @@ def main():
             if yaml_imported:
                 with open("example_menu_output.yaml", 'w') as file:
                     yaml.safe_dump(menu.getMenuStructure(), file, indent=4, sort_keys=False)
-                    filename = "example_menu_output.yaml"
+
+                yaml_text = "".join(open("example_menu_output.yaml", 'r').readlines()).replace('null', '')    
+                with open("example_menu_output.yaml", 'w') as file:
+                    file.write(yaml_text)
             else:
                 with open("example_menu_output.json", 'w') as file:
                     json.dump(menu.getMenuStructure(), file, indent=4, sort_keys=False)
-                    filename = "example_menu_output.json"
-
-            # removing null from output
-            file_text = "".join(open(filename, 'r').readlines()).replace('null', '')
-            with open(filename, 'w') as file:
-                file.write(file_text)
 
             menu.separateInteraction(message="Starting game...\n")
 
@@ -56,16 +53,14 @@ def main():
             if yaml_imported:
                 with open("example_menu_output.yaml", 'w') as file:
                     yaml.safe_dump(menu.getMenuStructure(), file, indent=4, sort_keys=False)
-                    filename = "example_menu_output.yaml"
+                
+                yaml_text = "".join(open("example_menu_output.yaml", 'r').readlines()).replace('null', '')    
+                with open("example_menu_output.yaml", 'w') as file:
+                    file.write(yaml_text)
             else:
                 with open("example_menu_output.json", 'w') as file:
                     json.dump(menu.getMenuStructure(), file, indent=4, sort_keys=False)
                     filename = "example_menu_output.json"
-
-            # removing null from output
-            file_text = "".join(open(filename, 'r').readlines()).replace('null', '')
-            with open(filename, 'w') as file:
-                file.write(file_text)
 
             chapter_name = path[-1][len("Play "):]
             menu.separateInteraction(message=f"Playing {chapter_name}...\n")
@@ -126,9 +121,10 @@ def main():
             if yaml_imported:
                 with open("example_menu_output.yaml", 'w') as file:
                     yaml.safe_dump(menu.getMenuStructure(), file, indent=4, sort_keys=False)
-                    yaml_text = "".join(open("example_menu_output.yaml", 'r').readlines()).replace('null', '')
-                    with open("example_menu_output.yaml", 'w') as file:
-                        file.write(yaml_text)
+                
+                yaml_text = "".join(open("example_menu_output.yaml", 'r').readlines()).replace('null', '')    
+                with open("example_menu_output.yaml", 'w') as file:
+                    file.write(yaml_text)
 
             else:
                 with open("example_menu_output.json", 'w') as file:

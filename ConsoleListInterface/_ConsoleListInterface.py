@@ -211,8 +211,8 @@ class ConsoleListInterface:
 
         # adding space for edge
         if edgeColor:
-            self._limits[self.TOP] += 1
-            self._limits[self.LEFT] += 2
+            self._limits[self.TOP]  += 1
+            self._limits[self.LEFT] += 1
 
         self._consoleRight   = (os.get_terminal_size()[0] if self.RIGHT not in limits else limits[self.RIGHT]) - (edgeColor is not None)   # adding space for edge
         self._consoleBottom  = (os.get_terminal_size()[1] if self.BOTTOM not in limits else limits[self.BOTTOM]) - (edgeColor is not None) # adding space for edge
@@ -276,7 +276,7 @@ class ConsoleListInterface:
         if not self._edgeColor:
             return
 
-        width  = self._consoleRight - self._limits[self.LEFT] + 2
+        width  = self._consoleRight - self._limits[self.LEFT] + 1
         moveCursor(self._limits[self.TOP] - 1, self._limits[self.LEFT] - 2)
         print(colored('┌' + width * '─' + '┐\n', self._edgeColor))
         for line in range(self._limits[self.TOP], self._consoleBottom + 1):
@@ -352,7 +352,7 @@ class ConsoleListInterface:
             self._printEdges()
 
         for pos in range(len(self._topText)):
-            moveCursor(self._limits[self.TOP] + pos, self._limits[self.LEFT])
+            moveCursor(self._limits[self.TOP] + pos, self._limits[self.LEFT] + (self._edgeColor is not None)) # moving top text right once if there are edges
             print(colored(self._topText[pos], self._topTextColor, self._bgColor))
 
         focusItems = self._items[(self._leftmostColumn - 1) * self._itemsPerColumn:]
@@ -365,7 +365,7 @@ class ConsoleListInterface:
             if self._shownColumns < printColumn:
                 break
         
-            moveCursor(printLine + len(self._topText) - 1 + self._limits[self.TOP] - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
+            moveCursor(printLine + len(self._topText) - 1 + self._limits[self.TOP] - 1, (printColumn - 1) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
 
             if paramNo == 1:
                 item = f'    {self._printFunc(item)}'
@@ -408,13 +408,13 @@ class ConsoleListInterface:
         readkeyThread.start()
 
         while (True):
-            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] + 1)
             print(colored("->", self._pointerColor, self._bgColor))
             # print(f'{self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1} {(self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT]}') # debugging, current line and column in console
             # print(f'{self._line} {self._column}')           # debugging, current line and column in list
             # print(f'{self._column} {self._leftmostColumn}')   # debugging, current column and leftmost column
             # print(self._getPos())                           # debugging, current position in list
-            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT])
+            moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] + 1)
 
             try:
                 command = keys.get(block=False)
@@ -780,8 +780,8 @@ class ConsoleListInterface:
         if savedLeftMost != self._leftmostColumn:
             self.printList()
         
-        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] - 1)
-        print(colored(" -> ", self._pointerColor, self._bgColor))
+        moveCursor(self._line + len(self._topText) - 1 + self._limits[self.TOP] - 1, (self._column - self._leftmostColumn) * (self._SPACESBEFORE + self._maxNameWidth) + self._limits[self.LEFT] + 1)
+        print(colored("->", self._pointerColor, self._bgColor))
 
 
     def setTopText(self, text = Union[str, list[list[str]]], dontPrintList: bool = False):

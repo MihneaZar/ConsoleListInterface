@@ -34,10 +34,18 @@ Note: to simplify the implementation, the options are string-key dictionary entr
 - ```waitForEnter``` -> function for waiting specifically for enter to be pressed (also using readchar).
 
 ## Example Usages
+### Simple Examples
 - [Autocomplete](examples/Autocomplete) is how the function for console input with the autocomplete feature can be used;
 - [Simple Console Interface](examples/Simple%20Console%20Interface) is the simplest version of using the ConsoleListInterface class;
 - [Random Selector](examples/Random%20Selector) is how the class can be used for a simple visual random selector; 
 - [Menu Interface](examples/Menu%20Interface) is how the MenuInterface class can be used for a simple menu implementation.
+
+### More Complex Examples
+This list is of somewhat complex projects that utilise the Console List Interface and Menu Interface:
+- [Link Master](https://github.com/MihneaZar/link-master) -> console application for saving lists of links;
+- [Dir-Explorer](https://github.com/MihneaZar/dir-explorer) -> console interface for moving between directories in Windows;
+- [Get-Dicts](https://github.com/MihneaZar/get-dicts) -> console application for quickly accessing different groups of online dictionaries;
+- [Youtube Player](https://github.com/MihneaZar/yt-playlists) -> console application for playing random videos from one or more Youtube playlists.
 
 ## Additional Information
 Class functions are explained in the comments. <br>

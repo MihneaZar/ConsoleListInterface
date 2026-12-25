@@ -404,7 +404,7 @@ class ConsoleListInterface:
         keys = Queue()
 
         # using a thread for reading keys so that, in parallel, the interface size can be updated if console size is changed
-        readkeyThread = Thread(target=readThreadFunc, args=(keys, self._specialCommands + [self._commandBind[key.CTRL_N], self._commandBind[key.CTRL_R]]))
+        readkeyThread = Thread(target=readThreadFunc, args=(keys, self._specialCommands + [self._commandBind[key.CTRL_N], self._commandBind[key.CTRL_R], self._commandBind[key.CTRL_F]]))
         readkeyThread.start()
 
         while (True):
@@ -450,16 +450,18 @@ class ConsoleListInterface:
             if command in [self._commandBind[key.CTRL_F], self._commandBind['\\']]:
                 reprint = False
                 if command == self._commandBind[key.CTRL_F]:
-                    cls()
-                    self._printEdges()
-                    moveCursor(self._separateInteractionPos, self._limits[self.LEFT])
-                    cursor.show()
+                    # stop command thread
+                    readkeyThread.join()
+
                     # using autocomplete for the ctrl+f search function
-                    searchStr = autocomplete(self._items, prompt=colored("String to search by: ", self._helpSearchColor), exitOnEsc=True)
+                    searchStr = self.separateInteraction(function=lambda: autocomplete(self._items, prompt=colored("String to search by: ", self._helpSearchColor), exitOnEsc=True), showCursor=True)
                     self._searchStr = searchStr.lower() if searchStr else "" # since autocomplete can return None when esc is pressed
-                    cursor.hide()
-                    cls()
+                    
                     reprint = True
+
+                    # restart command thread
+                    readkeyThread = Thread(target=readThreadFunc, args=(keys, self._specialCommands + [self._commandBind[key.CTRL_N], self._commandBind[key.CTRL_R], self._commandBind[key.CTRL_F]]))
+                    readkeyThread.start()
 
                 if self._searchStr and not self._searchStr.isspace():
                     current_position = self._getPos()
@@ -658,13 +660,13 @@ class ConsoleListInterface:
         if startAtTop:
             if printEdges:
                 top  = self._limits[self.TOP]
-                left = self._limits[self.LEFT] 
+                left = self._limits[self.LEFT] + (self._edgeColor is not None)
             else: 
                 top  = 0
                 left = 0
         else:
             top = self._separateInteractionPos
-            left = self._limits[self.LEFT] 
+            left = self._limits[self.LEFT] + (self._edgeColor is not None)
 
             # if not printing edges when there are edges, move left and up to where the edge would be 
             if not printEdges and self._edgeColor:

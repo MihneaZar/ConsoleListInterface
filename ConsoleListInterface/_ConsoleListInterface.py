@@ -988,13 +988,13 @@ class ConsoleListInterface:
 
         # edges were added, add space for them
         if prevEdgeColor is None and self._edgeColor is not None:
-            self._limits[self.TOP] += 1
-            self._limits[self.LEFT] += 2
+            self._limits[self.TOP]  += 1
+            self._limits[self.LEFT] += 1
 
         # edges were removed, remove extra space 
         if prevEdgeColor is not None and self._edgeColor is None:
-            self._limits[self.TOP] -= 1
-            self._limits[self.LEFT] -= 2
+            self._limits[self.TOP]  -= 1
+            self._limits[self.LEFT] -= 1
 
         # saving position
         currPos = self._getPos()

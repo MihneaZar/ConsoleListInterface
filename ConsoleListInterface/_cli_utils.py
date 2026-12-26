@@ -20,7 +20,7 @@ def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[
         updateAutocomplete (str -> list[str]): function for updating the autocomplete list based on current input string.
                                                Will be called on all accepted key strokes other than left-right arrow keys (which don't change the string).
                                                If the function returns a list of strings, that list of strings overwrites the autocomplete list.
-                                               Otherwise, the autocomplete list remains unchanged.
+                                               If it returns None, the autocomplete list remains unchanged.
 
         prompt (str): the prompt for the user input.
 
@@ -163,7 +163,7 @@ def autocomplete(autocompleteList: list[str] = [], updateAutocomplete: Callable[
         # update autocompleteList
         if updateAutocomplete:
             newAutocomplete = updateAutocomplete(string)
-            if newAutocomplete:
+            if newAutocomplete is not None:
                 autocompleteList = newAutocomplete
                 autocompletePos = -1 # if the autocomplete list is updated, the previous up/down position is not valid anymore
                 
